@@ -80,3 +80,21 @@ Chạy mô phỏng ngày 2026-12-19 trên máy `ai` qua Remote Desktop PLE MCP L
 - Bước 6: `strata components` không có subcommand thoát với exit 1 (cú pháp đúng là `strata components <lệnh con>`). Mô phỏng đã chuyển sang `strata components engines`, kết quả: 1 engine `0.1.79`, đang dùng.
 - `read_process_output` nhiều lần trả `running: true` trong khi output đã đủ. Phải đọc lại để lấy `exitCode`.
 - `launch --plan` cho biết sẽ tải khoảng 68.5 GB nếu chạy thật. Lệnh này không thay đổi gì.
+
+## Kết quả chạy thật (pipeline chat-CLI, LLM do Claude đảm nhiệm qua cầu file)
+
+Chạy ngày 2026-12-19 trong container Linux bằng `createAgent` → `submit` → `runTurn` → kernel → module thật. Chỉ LLM được thay bằng cầu file: mỗi lượt model ghi `req-N.json`, Claude đọc và trả `res-N.json`. Log sự kiện: `/tmp/claude-0/s/981984316312/scratchpad/bridge/events.jsonl`.
+
+| Mã | Kết quả | Bằng chứng |
+|---|---|---|
+| T1 | ✗ bị chặn | Chỉ chạy được `strata --help`. Các bước 3–7 không thể chạy: `strata` không có trong container. |
+| T2 | ✅ | 4 `tool_call` khớp 4 `tool_result` theo `callId`. |
+| T3 | ✅ | `update_plan` → plan, `list_capability_notes` → notes, `run_bash` → shell. Kernel tra theo tên tool. |
+| T4 | — | Chưa kiểm tra. |
+| T5 | ⚠ | 2 `plan_update`. Kết thúc `2/7 done` vì các bước bị chặn. |
+| T6 | ✅ | 1 `final_answer`, 1 `turn_end`, 4 lượt gọi LLM (dưới 50). |
+| T7 | ✅ | `strata` không tồn tại → `exit_code 127`, `isError: true`. LLM báo bị chặn, không tự cài, không lặp lại. |
+| T8 | — | Cầu file thay LLM nên không dùng API key. |
+| T9 | ✅ | `final_answer` tiếng Việt. |
+
+Ghi chú: trên Linux không có `run_powershell`. Kịch bản yêu cầu PowerShell nên cần chạy orchestrator trên máy Windows có `strata` để kiểm tra đầy đủ.
