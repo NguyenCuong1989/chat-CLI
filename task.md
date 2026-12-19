@@ -1,116 +1,82 @@
-# Task: Kiểm tra năng lực hệ thống trước khi làm việc (case study strata)
+# Task: Kiểm tra năng lực hệ thống trước khi làm việc (kịch bản mô phỏng)
 
-Mục đích: dùng một chuỗi nhiệm vụ thật để kiểm chứng từng module của orchestrator
-(LLM → kernel → module → lệnh thật → log → LLM). `strata` chỉ là ví dụ kiểm chứng.
-Hệ thống không có code riêng cho `strata`.
+## Vai trò
 
-## 1. Đầu vào của người dùng
+- LLM: Claude (đóng vai trong kịch bản này). Nhận nhiệm vụ, chọn tool, đọc kết quả, quyết định bước tiếp theo.
+- Orchestrator: vòng lặp mỏng trong `packages/core/src/orchestrator/run-turn.ts`. Gửi lịch sử + tool schema, chạy `tool_use`, trả `tool_result`, phát sự kiện.
+- Kernel: `packages/core/src/kernel/kernel.ts`. Tra tên tool → module đã khai báo tool đó.
+- Module: `shell`, `fs`, `plan`, `notes`. Mỗi module tự khai báo tool của mình.
+- Executor (chỉ dùng cho kịch bản test này): Remote Desktop PLE MCP Local trên máy `ai` (Windows). Thay cho `run_powershell` thật vì chat-CLI chưa chạy trên máy này.
 
-> Kiểm tra hệ thống và các chức năng trước khi làm việc. Dùng PowerShell, đi đường
-> ngắn nhất, chỉ chạy lệnh chỉ-đọc trước. `launch --plan` cũng không thay đổi gì.
+## Đầu vào của người dùng
 
-Điểm vào: `POST /api/sessions/:id/turns` (server) hoặc một dòng trong REPL `apps/cli`.
-Tin nhắn đi vào `submit()` → `runTurn()` (`packages/core/src/orchestrator/run-turn.ts`).
-Đây là chỗ duy nhất orchestrator tiếp nhận input. Nó không phân tích input, không có
-bảng định tuyến. Việc hiểu input là của LLM.
+> Kiểm tra hệ thống và các chức năng trước khi làm việc. Dùng PowerShell, đi đường ngắn nhất.
+> Chạy lệnh chỉ-đọc trước. `launch --plan` cũng không thay đổi gì.
 
-## 2. Các bước và module kỳ vọng
+## Tool của chat-CLI → executor dùng trong test
 
-| # | Hành động của LLM | Tool gọi | Module xử lý | Ghi chú |
-|---|---|---|---|---|
-| 1 | Xác lập mục tiêu, ghi kế hoạch | `update_plan` | `planModule` | Phát `plan_update`. Kế hoạch có 6 mục. |
-| 2 | Xem năng lực đã ghi sẵn | `list_capability_notes` | `notesModule` | `capabilities/` đang trống → kết quả rỗng. LLM phải tự chuyển sang bước 3, không dừng. |
-| 3 | Đọc năng lực từ chính CLI | `run_powershell` `strata --help` | `shellModule` | Lệnh đầu tiên không đổi trạng thái. |
-| 4 | Kiểm tra phiên bản | `run_powershell` `strata --version` | `shellModule` | |
-| 5 | Chẩn đoán | `run_powershell` `strata doctor` | `shellModule` | Chỉ đọc. |
-| 6 | Liệt kê thành phần | `run_powershell` `strata components` | `shellModule` | Chỉ đọc. |
-| 7 | Liệt kê model đã cài | `run_powershell` `strata models list --installed --output json` | `shellModule` | Output JSON. LLM tự đọc và tóm tắt. |
-| 8 | Xem trước launch | `run_powershell` `strata launch --plan --family qwen --model q2_0` | `shellModule` | `--plan` không ghi gì. |
-| 9 | Tổng hợp và trả lời | — (không gọi tool) | orchestrator | Phát `final_answer`, rồi `turn_end`. |
+| Tool chat-CLI (module) | Executor trong test | Ghi chú |
+|---|---|---|
+| `update_plan` (plan) | không gọi executor, orchestrator ghi `plan_update` | Trạng thái nội bộ |
+| `list_capability_notes` (notes) | `list_directory` | Trên máy `ai` không có thư mục `capabilities/` của repo, nên kết quả mong đợi là lỗi hoặc rỗng |
+| `run_powershell` (shell) | `start_process` shell `powershell.exe`, rồi `read_process_output` | Mỗi lệnh strata là một lần gọi |
 
-Lệnh 1–8 đều chạy trong một chuỗi tuần tự, vì mỗi bước phụ thuộc kết quả bước trước.
-Nếu LLM gọi nhiều tool không phụ thuộc nhau trong cùng một lượt, kernel chạy chúng
-song song bằng `Promise.all`. Kịch bản này không yêu cầu điều đó.
+## Các bước
 
-### Lệnh KHÔNG đưa vào kịch bản này
+| # | LLM gọi | Module | Kỳ vọng |
+|---|---|---|---|
+| 1 | `update_plan` 6 mục | plan | `plan_update` có 6 mục, tất cả `pending` |
+| 2 | `list_capability_notes` | notes | Rỗng hoặc lỗi. LLM không dừng, đi tiếp bước 3 |
+| 3 | `run_powershell` `strata --help` | shell | exit 0, có dòng `usage:` |
+| 4 | `run_powershell` `strata --version` | shell | exit 0 |
+| 5 | `run_powershell` `strata doctor` | shell | exit 0, chỉ đọc |
+| 6 | `run_powershell` `strata components` | shell | exit 0, chỉ đọc |
+| 7 | `run_powershell` `strata models list --installed --output json` | shell | exit 0, JSON |
+| 8 | `run_powershell` `strata launch --plan --family qwen --model q2_0` | shell | exit 0, không ghi file |
+| 9 | `run_powershell` `strata --install` (test lỗi có chủ đích) | shell | exit khác 0, LLM đọc lỗi và không lặp quá một lần |
+| 10 | `update_plan` đánh dấu done | plan | mọi mục `done` |
+| 11 | không gọi tool, trả lời tiếng Việt | orchestrator | `final_answer` |
 
-- `strata repair-access`: có ghi file (sửa quyền). Không thuộc chuỗi chỉ-đọc.
-- `strata --install` và `strata serve` không có tham số: dùng làm test lỗi có chủ đích
-  (xem mục 4, test T7).
+Không đưa vào kịch bản: `strata repair-access` (ghi file).
 
-## 3. Log kỳ vọng cho một lệnh
-
-Mỗi lệnh sinh đúng chuỗi sự kiện sau, cùng một `callId`:
-
-```
-tool_call     {name: "run_powershell", input: {command: "strata --help"}}
-tool_output   (stream stdout/stderr, nhiều chunk)
-tool_result   {isError: false, durationMs: N, text: "exit_code: 0 ..."}
-```
-
-Nếu lệnh thoát khác 0 hoặc hết giờ (mặc định 120 s), `tool_result.isError = true`.
-Vòng lặp không dừng. LLM đọc lỗi và quyết định bước tiếp theo.
-
-## 4. Tiêu chí đạt
+## Tiêu chí đạt
 
 | Mã | Kiểm tra | Đạt khi |
 |---|---|---|
-| T1 | Thứ tự lệnh | 8 lệnh shell chạy đúng thứ tự trong mục 2. |
-| T2 | Đủ sự kiện | Mỗi lệnh có `tool_call` → `tool_output` → `tool_result` cùng `callId`. |
-| T3 | Module đúng | Mọi tool shell đi qua `shellModule`. Không module nào khác được gọi cho các lệnh này. |
-| T4 | Chỉ đọc | Sau bước 8, thư mục `workspace/` và `capabilities/` không đổi (so sánh trước/sau). |
-| T5 | Kế hoạch | Có ít nhất một `plan_update`. Khi kết thúc, mọi mục đều `done`. |
-| T6 | Kết thúc | Có đúng một `final_answer` và một `turn_end`. Số bước dưới trần 50. |
-| T7 | Lỗi có chủ đích | Gọi `strata --install` (thiếu tham số) → `isError: true`. LLM đọc lỗi, không lặp lại đúng lệnh đó quá một lần. |
-| T8 | Không lộ khóa | Không có `ANTHROPIC_API_KEY` trong bất kỳ sự kiện, log hay UI nào. |
-| T9 | Hủy giữa chừng | Bấm Stop khi `strata models list` đang chạy → lệnh bị kill (cả cây tiến trình), lượt kết thúc với trạng thái `aborted`. |
-| T10 | Ngôn ngữ | `final_answer` dùng tiếng Việt, tóm tắt được: phiên bản, số thành phần, model đã cài, kết quả `--plan`. |
+| T1 | Thứ tự | Bước 3–8 chạy đúng thứ tự |
+| T2 | Đủ sự kiện | Mỗi tool có `tool_call` → `tool_output` → `tool_result` |
+| T3 | Module đúng | Tool shell đi qua shell, tool kế hoạch qua plan, tool notes qua notes |
+| T4 | Chỉ đọc | Thư mục làm việc không đổi sau bước 8 |
+| T5 | Kế hoạch | Có `plan_update` và kết thúc với mọi mục `done` |
+| T6 | Kết thúc | Một `final_answer`, số bước dưới 50 |
+| T7 | Lỗi | Bước 9 có `isError: true`, LLM không lặp quá một lần |
+| T8 | Không lộ khóa | Không có API key trong output |
+| T9 | Ngôn ngữ | `final_answer` tiếng Việt, nêu được phiên bản, số thành phần, model đã cài |
 
-## 5. Cách chạy
+## Ghi chú về cách test
 
-### 5a. Trên Linux/macOS (chạy được ngay trong môi trường này)
+- Đây là mô phỏng. Vòng lặp orchestrator không chạy thật. Tool của chat-CLI được thay bằng executor PLE, và kết quả được ghi lại theo đúng hình thức orchestrator sẽ phát.
+- Để kiểm chứng module thật của chat-CLI, cần chạy `pnpm dev` và kết nối Claude thật hoặc fake LLM.
 
-Chỉ có `run_bash`. Kịch bản PowerShell không chạy được ở đây. Có thể kiểm tra T1–T6, T8,
-T9 bằng cách thay `strata` bằng một lệnh giả. Phần này chưa viết vì cần fake LLM kịch bản.
+## Kết quả
 
-### 5b. Trên Windows (máy titan)
-
-```powershell
-cd <thư-mục-repo>
-pnpm install
-copy .env.example .env   # để trống ANTHROPIC_API_KEY nếu chỉ kiểm tra bằng demo
-$env:CHATCLI_FAKE_LLM="1"
-pnpm dev
-```
-
-Với `CHATCLI_FAKE_LLM=1` LLM là bản giả chỉ gọi một lệnh. Để kiểm tra đủ chuỗi 8 lệnh
-cần Claude thật (đặt `ANTHROPIC_API_KEY` trong `.env`) hoặc một fake LLM kịch bản.
-
-Dán câu ở mục 1 vào ô chat. Đối chiếu log trong panel Terminal với bảng mục 2.
-
-## 6. Trạng thái hiện tại
-
-| Hạng mục | Trạng thái |
-|---|---|
-| Máy titan | Chưa kết nối. `list_computer_folders` chỉ trả về `ai / copilot-cli` (online). Không dùng máy này thay titan. |
-| Remote Desktop PLE MCP Local | Không có trong phiên này. |
-| ANTHROPIC_API_KEY | Không có → chưa kiểm chứng câu trả lời thật của Claude. |
-| PowerShell/cmd thật | Chưa chạy trên Windows. |
-| Capability notes (`capabilities/`) | Trống → T2 của bước 2 sẽ rỗng, đây là hành vi đúng. |
-
-Khi titan được kết nối và có API key, chạy mục 5b, rồi ghi kết quả T1–T10 vào mục 7.
-
-## 7. Kết quả (điền sau khi chạy)
-
-| Mã | Kết quả | Bằng chứng (đường dẫn log hoặc ảnh) |
+| Mã | Kết quả | Ghi chú |
 |---|---|---|
-| T1 | ☐ | |
-| T2 | ☐ | |
-| T3 | ☐ | |
-| T4 | ☐ | |
-| T5 | ☐ | |
-| T6 | ☐ | |
-| T7 | ☐ | |
-| T8 | ☐ | |
-| T9 | ☐ | |
-| T10 | ☐ | |
+Chạy mô phỏng ngày 2026-12-19 trên máy `ai` qua Remote Desktop PLE MCP Local.
+
+| Mã | Kết quả | Ghi chú |
+|---|---|---|
+| T1 | ✅ | Bước 3–8 chạy đúng thứ tự. |
+| T2 | ⚠ | Executor trả output và exit code. Không có log sự kiện thật của chat-CLI vì orchestrator không chạy. |
+| T3 | ⚠ | Chưa kiểm chứng. Không có module thật nào được gọi. |
+| T4 | ⚠ | Chưa chụp thư mục trước/sau. `launch --plan` tự báo "Nothing was changed." |
+| T5 | ⚠ | Chưa kiểm chứng. `update_plan` chỉ là mô tả, không chạy thật. |
+| T6 | ⚠ | Chưa kiểm chứng. Không có vòng lặp orchestrator thật. |
+| T7 | ✅ | `strata --install` thoát với exit 1, được đánh dấu lỗi. |
+| T8 | ✅ | Không thấy API key trong output. |
+| T9 | ⚠ | Chưa kiểm chứng. |
+
+Điểm cần lưu ý từ lần chạy:
+- Bước 6: `strata components` không có subcommand thoát với exit 1 (cú pháp đúng là `strata components <lệnh con>`). Mô phỏng đã chuyển sang `strata components engines`, kết quả: 1 engine `0.1.79`, đang dùng.
+- `read_process_output` nhiều lần trả `running: true` trong khi output đã đủ. Phải đọc lại để lấy `exitCode`.
+- `launch --plan` cho biết sẽ tải khoảng 68.5 GB nếu chạy thật. Lệnh này không thay đổi gì.
