@@ -1,3 +1,23 @@
+# Luật vận hành (bắt buộc trước mọi lần chạy)
+
+Mục tiêu của dự án là xây dựng hệ chat-CLI. Strata chỉ là một ca kiểm chứng, không phải đối tượng để scan.
+
+1. Đầu vào: người dùng đưa một yêu cầu. Hệ thống sinh `task.md` từ yêu cầu đó bằng tool `write_file` (module fs). Không chạy lệnh trước khi `task.md` tồn tại.
+2. Mọi thao tác phải đi qua module của hệ thống, không đi tắt:
+   - Kế hoạch: `update_plan` (module plan) trước bước đầu và sau mỗi bước.
+   - Năng lực: `list_capability_notes` / `read_capability_note` (module notes) trước khi chọn lệnh.
+   - Đọc/ghi file: `read_file`, `write_file`, `edit_file`, `list_dir` (module fs).
+   - Lệnh shell: `run_powershell` / `run_bash` (module shell). Chỉ chạy lệnh có trong `task.md`.
+3. LLM (Claude) là bộ điều phối quyết định. Orchestrator (`runTurn`) chỉ lặp: gửi lịch sử + tool schema, chạy tool_use, trả tool_result. Không có logic định tuyến hay bước cố định nằm ngoài LLM.
+4. Không gọi tool ngoài danh sách tool của kernel. Không tự thêm module, không tự chạy qua công cụ khác (ví dụ plugin từ xa) để thay thế một module.
+5. Mỗi tool_call phải có tool_result tương ứng cùng `callId`. Kết quả phải được trả đúng cho đúng lệnh; không gửi nhầm output.
+6. Lỗi tool (exit khác 0) phải được trả về `is_error`. LLM đọc lỗi và quyết định; không lặp lại đúng lệnh quá một lần.
+7. Chỉ chạy lệnh chỉ-đọc trừ khi `task.md` ghi rõ lệnh thay đổi trạng thái.
+8. Kết thúc: `final_answer` bằng tiếng Việt, dựa trên kết quả tool thật, không suy diễn.
+9. Log: mọi sự kiện được ghi vào `events.jsonl`. Báo cáo kết quả theo mã T1–T9 trong `task.md`, không tự ghi "đạt" nếu chưa có bằng chứng.
+
+---
+
 # Task: Kiểm tra năng lực hệ thống trước khi làm việc (kịch bản mô phỏng)
 
 ## Vai trò
