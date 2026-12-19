@@ -106,12 +106,13 @@ async function runOneTool(
 ): Promise<ContentBlock> {
   const { kernel, bus, config, sessionId, turnId, signal } = deps;
   const base = { sessionId, turnId };
-  bus.publish({ ...base, type: "tool_call", callId: use.id, tool: use.name, input: use.input } as never);
+  const module = kernel.moduleOf(use.name);
+  bus.publish({ ...base, type: "tool_call", callId: use.id, tool: use.name, module, input: use.input } as never);
 
   const started = Date.now();
   const onToolEvent = (event: ToolEvent) => {
     if (event.type === "tool_output") {
-      bus.publish({ ...base, type: "tool_output", callId: use.id, tool: use.name, stream: event.stream, chunk: event.chunk } as never);
+      bus.publish({ ...base, type: "tool_output", callId: use.id, tool: use.name, stream: event.stream, chunk: event.chunk, module } as never);
     } else {
       bus.publish({ ...base, type: "plan_update", items: event.items } as never);
     }
@@ -129,6 +130,7 @@ async function runOneTool(
     type: "tool_result",
     callId: use.id,
     tool: use.name,
+    module,
     text: output.text,
     isError: output.isError ?? false,
     exitCode: output.exitCode ?? null,

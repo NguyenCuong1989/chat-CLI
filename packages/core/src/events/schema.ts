@@ -5,12 +5,13 @@ const base = { sessionId: z.string(), turnId: z.string(), at: z.number() };
 export const AgentEventSchema = z.discriminatedUnion("type", [
   z.object({ ...base, type: z.literal("turn_start"), goal: z.string() }),
   z.object({ ...base, type: z.literal("llm_text"), delta: z.string() }),
-  z.object({ ...base, type: z.literal("tool_call"), callId: z.string(), tool: z.string(), input: z.unknown() }),
+  z.object({ ...base, type: z.literal("tool_call"), callId: z.string(), tool: z.string(), module: z.string().optional(), input: z.unknown() }),
   z.object({
     ...base,
     type: z.literal("tool_output"),
     callId: z.string(),
     tool: z.string(),
+    module: z.string().optional(),
     stream: z.enum(["stdout", "stderr"]),
     chunk: z.string(),
   }),
@@ -19,6 +20,7 @@ export const AgentEventSchema = z.discriminatedUnion("type", [
     type: z.literal("tool_result"),
     callId: z.string(),
     tool: z.string(),
+    module: z.string().optional(),
     text: z.string(),
     isError: z.boolean(),
     exitCode: z.number().nullable().optional(),

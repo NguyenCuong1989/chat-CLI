@@ -10,6 +10,8 @@ export interface ToolSchema {
 
 export interface Kernel {
   readonly tools: ReadonlyMap<string, Tool>;
+  /** Name of the module that declared the tool, for the event log. */
+  moduleOf(name: string): string | undefined;
   schemas(): ToolSchema[];
   call(name: string, rawInput: unknown, ctx: ToolContext): Promise<ToolOutput>;
 }
@@ -21,17 +23,22 @@ export interface Kernel {
  */
 export function createKernel(modules: readonly Module[], config: AppConfig): Kernel {
   const tools = new Map<string, Tool>();
+  const owners = new Map<string, string>();
   for (const mod of modules) {
     for (const tool of mod.tools(config)) {
       if (tools.has(tool.name)) {
         throw new Error(`duplicate tool name "${tool.name}" (module ${mod.name})`);
       }
       tools.set(tool.name, tool);
+      owners.set(tool.name, mod.name);
     }
   }
 
   return {
     tools,
+    moduleOf(name) {
+      return owners.get(name);
+    },
     schemas() {
       return [...tools.values()].map((tool) => {
         const { $schema: _ignored, ...schema } = z.toJSONSchema(tool.input) as Record<string, unknown>;
