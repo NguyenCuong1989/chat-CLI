@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import type { Plugin, ResolvedConfig } from "vite";
 
@@ -18,6 +18,8 @@ export function symbolServerSourceMaps(options: { mapOutDir: string }): Plugin {
     configResolved(resolved) {
       config = resolved;
       outDir = resolve(resolved.root, resolved.build.outDir);
+      // Maps from an earlier build carry stale hashes; start each symbols build from an empty folder.
+      rmSync(resolve(resolved.root, options.mapOutDir), { recursive: true, force: true });
     },
     closeBundle() {
       if (!config) return;
