@@ -14,6 +14,7 @@ import { Store } from "./store/index.js";
 import { randomUUID } from "node:crypto";
 import { connectMcpModules, connectRemoteConsole } from "./modules/mcp/index.js";
 import { remoteConsoleModule } from "./modules/console/index.js";
+import { dockerModule } from "./modules/docker/index.js";
 
 export * from "./config.js";
 export * from "./events/index.js";
@@ -116,7 +117,8 @@ export async function startAgent(options: AgentOptions = {}): Promise<Agent> {
   const extraModules = [
     ...(options.extraModules ?? []),
     ...(await connectMcpModules()),
-    ...(remote ? [remoteConsoleModule(remote)] : []),
+    // The docker module reads Docker Model Runner only through the remote console, so it exists only when one is connected.
+    ...(remote ? [remoteConsoleModule(remote), dockerModule(remote)] : []),
   ];
   return createAgent({ ...options, extraModules });
 }
