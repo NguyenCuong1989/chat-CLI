@@ -118,3 +118,48 @@ Chạy ngày 2026-12-19 trong container Linux bằng `createAgent` → `submit` 
 | T9 | ✅ | `final_answer` tiếng Việt. |
 
 Ghi chú: trên Linux không có `run_powershell`. Kịch bản yêu cầu PowerShell nên cần chạy orchestrator trên máy Windows có `strata` để kiểm tra đầy đủ.
+
+---
+
+## Nhiệm vụ còn lại (chuyển từ kế hoạch)
+
+1. [Xong] Terminal: lọc theo từng lượt (`turnId`) bằng bộ chọn ở `TerminalPane`, kết hợp với lọc theo tên lệnh.
+2. [Xong] Pane ghi chú và năng lực: `NotesPane` đã liệt kê, đọc và lưu `capabilities/*.md` qua `/api/capabilities`, nên đáp ứng mục CapabilityPane của kế hoạch.
+3. [Xong] Kiểm tra bằng JSON qua API: L1 đến L4 (6, 7, 9, 52 lượt gọi), 0 lỗi.
+
+---
+
+## Kịch bản đúng logic hệ thống (một lượt, không script điều khiển)
+
+Nguồn sự thật: `packages/core/src/orchestrator/run-turn.ts`, `kernel/kernel.ts`, `index.ts` (`submit`), `modules/*`.
+
+Luồng một lượt:
+1. Đầu vào: nội dung từ ô chat (web) hoặc dòng REPL (CLI) hoặc `POST /api/sessions/:id/turns` với JSON `{"text": ...}`.
+2. `submit()` nạp lịch sử từ SQLite, thêm tin nhắn người dùng, rồi gọi `runTurn`.
+3. `runTurn` phát `turn_start`, rồi lặp tối đa `maxSteps` (mặc định 50):
+   - gọi LLM với lịch sử và `kernel.schemas()`; LLM là bên quyết định;
+   - nếu LLM không gọi tool: phát `final_answer`, rồi `turn_end`;
+   - nếu có `tool_use`: chạy song song (`Promise.all`), mỗi tool qua `kernel.call()` tới đúng module; phát `tool_call`, `tool_output` (chunk), `tool_result` (text, isError, exitCode, durationMs, trace); đưa `tool_result` vào lịch sử rồi lặp.
+4. Lỗi tool không làm dừng vòng lặp: trả `isError: true` cho LLM.
+
+Module và tool có thể được gọi:
+- `system`: `list_capabilities`
+- `plan`: `update_plan`
+- `notes`: `list_capability_notes`, `read_capability_note`
+- `fs`: `read_file`, `write_file`, `edit_file`, `list_dir`
+- `shell`: `run_bash` (Linux/macOS); `run_powershell`, `run_cmd` (chỉ khi platform là win32)
+- `mcp:<server>`: `<server>__<tool>` cho mỗi tool của MCP server có role `tools` (cần `CHATCLI_MCP_SERVERS`)
+- `console`: `run_powershell`, `run_cmd` tới máy từ xa (cần server có role `console`)
+
+Kết quả phải hiện cho người dùng:
+- shell: output stream trong khung terminal và trong CLI;
+- fs, notes, system, plan: kết quả `tool_result` (text + trace JSON) trong khung terminal, và in ra CLI;
+- câu trả lời cuối: khung chat.
+
+Tiêu chí quan sát được (chỉ ghi số liệu, không đánh giá đạt/không đạt):
+- số lượt `tool_call` và `tool_result` theo module và tool, khớp theo `callId`;
+- số lượt `llm` và số vòng lặp;
+- trạng thái `turn_end`;
+- số `plan_update` và trạng thái cuối của kế hoạch.
+
+Giới hạn hiện tại: demo LLM (`CHATCLI_FAKE_LLM=1`) luôn gọi `run_bash uname -a`, nên không chọn tool theo nhiệm vụ. Muốn chạy đầy đủ cần một LLM thật (cần `ANTHROPIC_API_KEY`).

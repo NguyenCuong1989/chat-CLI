@@ -1,8 +1,8 @@
 import { createInterface } from "node:readline/promises";
 import { stdin, stdout } from "node:process";
-import { createAgent, type AgentEvent } from "@chat-cli/core";
+import { startAgent, type AgentEvent } from "@chat-cli/core";
 
-const agent = createAgent();
+const agent = await startAgent();
 let sessionId = agent.createSession();
 const dim = (s: string) => `\x1b[2m${s}\x1b[0m`;
 const red = (s: string) => `\x1b[31m${s}\x1b[0m`;
@@ -18,7 +18,9 @@ function render(e: AgentEvent): void {
       stdout.write(e.stream === "stderr" ? red(e.chunk) : e.chunk);
       break;
     case "tool_result":
-      stdout.write(dim(`\n  ${e.isError ? "lỗi" : "xong"} · ${e.durationMs} ms\n`));
+      // Shell tools already streamed their output; other modules return only a result, so print it here.
+      if (e.module !== "shell") stdout.write(`${e.text}\n`);
+      stdout.write(dim(`  ${e.isError ? "lỗi" : "xong"} · ${e.durationMs} ms\n`));
       break;
     case "llm_text":
       stdout.write(e.delta);
@@ -44,14 +46,18 @@ process.on("SIGINT", () => {
 });
 
 console.log(dim(`chat-cli · ${agent.config.model} · workspace ${agent.config.workspace}`));
-console.log(dim("/exit thoát · /reset cuộc trò chuyện mới · /help trợ giúp · Ctrl+C dừng lượt đang chạy"));
+console.log(dim("/exit thoát · /reset cuộc trò chuyện mới · /session xem phiên · /help trợ giúp · Ctrl+C dừng lượt đang chạy"));
 
 for (;;) {
   const line = (await rl.question("\n› ")).trim();
   if (!line) continue;
   if (line === "/exit") break;
   if (line === "/help") {
-    console.log(dim("/exit  /reset  /help"));
+    console.log(dim("/exit  /reset  /session  /help"));
+    continue;
+  }
+  if (line === "/session") {
+    console.log(dim(`phiên hiện tại: ${sessionId}`));
     continue;
   }
   if (line === "/reset") {

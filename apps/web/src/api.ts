@@ -37,6 +37,8 @@ export const api = {
     ),
   saveSettings: (body: { model?: string; maxSteps?: number; commandTimeoutS?: number }) =>
     send("PUT", "/api/settings", body).then((r) => json<{ ok: boolean }>(r)),
+  logs: (service: "server" | "web", lines = 300) =>
+    fetch(`/api/logs?service=${service}&lines=${lines}`).then((r) => json<{ service: string; lines: string[]; note?: string }>(r)),
   notes: () => fetch("/api/capabilities").then((r) => json<{ notes: string[] }>(r)),
   note: (name: string) => fetch(`/api/capabilities/${name}`).then((r) => json<{ name: string; text: string }>(r)),
   saveNote: (name: string, text: string) => send("PUT", `/api/capabilities/${name}`, { text }).then((r) => json(r)),

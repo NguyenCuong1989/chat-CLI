@@ -1,8 +1,8 @@
-import { createAgent } from "@chat-cli/core";
+import { startAgent } from "@chat-cli/core";
 import { buildApp } from "./app.js";
 
 const port = Number(process.env.PORT ?? 8787);
-const agent = createAgent();
+const agent = await startAgent();
 const app = buildApp(agent);
 
 const shutdown = async () => {

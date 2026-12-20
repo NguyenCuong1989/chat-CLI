@@ -12,10 +12,18 @@ export interface PlanItem {
   status: "pending" | "in_progress" | "done";
 }
 
+export interface CapabilityEntry {
+  module: string;
+  name: string;
+  description: string;
+}
+
 export interface ToolContext {
   workspace: string;
   signal: AbortSignal;
   emit(event: ToolEvent): void;
+  /** Every module and tool the kernel loaded. Filled in by the kernel on each call. */
+  capabilities?: () => CapabilityEntry[];
 }
 
 export interface ToolOutput {
@@ -29,6 +37,8 @@ export interface Tool<S extends z.ZodType = z.ZodType<any, any>> {
   name: string;
   description: string;
   input: S;
+  /** JSON Schema supplied by a remote server; used instead of zod when present. */
+  jsonSchema?: Record<string, unknown>;
   run(input: z.infer<S>, ctx: ToolContext): Promise<ToolOutput>;
 }
 

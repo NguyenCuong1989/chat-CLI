@@ -4,7 +4,7 @@ import { api, openEvents, type StoredMessage } from "./api";
 import { latestPlan } from "./lib/terminal";
 
 export type Theme = "light" | "dark";
-export type Panel = "terminal" | "plan" | "notes";
+export type Panel = "terminal" | "plan" | "notes" | "logs";
 
 export interface PendingFile {
   id: string;
@@ -123,8 +123,13 @@ export const useApp = create<State>((set, get) => ({
     if (!id || !text.trim()) return;
     const ids = get().pending.map((p) => p.id);
     set({ pending: [], error: null, running: true });
-    const res = await api.sendTurn(id, text.trim(), ids);
-    if (!res.accepted) set({ running: false });
+    try {
+      const res = await api.sendTurn(id, text.trim(), ids);
+      if (!res.accepted) set({ running: false });
+    } catch (err) {
+      set({ running: false, error: err instanceof Error ? err.message : String(err) });
+      return;
+    }
     set((s) => ({ messages: [...s.messages, { role: "user", content: [{ type: "text", text: text.trim() }] }] }));
   },
 

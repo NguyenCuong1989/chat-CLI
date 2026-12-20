@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { AppConfig } from "../config.js";
-import type { Module, Tool, ToolContext, ToolOutput } from "./module.js";
+import type { CapabilityEntry, Module, Tool, ToolContext, ToolOutput } from "./module.js";
 
 export interface ToolSchema {
   name: string;
@@ -12,6 +12,7 @@ export interface Kernel {
   readonly tools: ReadonlyMap<string, Tool>;
   /** Name of the module that declared the tool, for the event log. */
   moduleOf(name: string): string | undefined;
+  capabilities(): CapabilityEntry[];
   schemas(): ToolSchema[];
   call(name: string, rawInput: unknown, ctx: ToolContext): Promise<ToolOutput>;
 }
@@ -34,15 +35,25 @@ export function createKernel(modules: readonly Module[], config: AppConfig): Ker
     }
   }
 
+  const capabilityList = (): CapabilityEntry[] =>
+    [...tools.values()].map((tool) => ({ module: owners.get(tool.name) ?? "unknown", name: tool.name, description: tool.description }));
+
   return {
     tools,
     moduleOf(name) {
       return owners.get(name);
     },
+    capabilities() {
+      return [...tools.values()].map((tool) => ({
+        module: owners.get(tool.name) ?? "unknown",
+        name: tool.name,
+        description: tool.description,
+      }));
+    },
     schemas() {
       return [...tools.values()].map((tool) => {
-        const { $schema: _ignored, ...schema } = z.toJSONSchema(tool.input) as Record<string, unknown>;
-        return { name: tool.name, description: tool.description, input_schema: schema };
+        const { $schema: _ignored, ...schema } = tool.jsonSchema ? {} : (z.toJSONSchema(tool.input) as Record<string, unknown>);
+        return { name: tool.name, description: tool.description, input_schema: tool.jsonSchema ?? schema };
       });
     },
     async call(name, rawInput, ctx) {
@@ -52,7 +63,7 @@ export function createKernel(modules: readonly Module[], config: AppConfig): Ker
       if (!parsed.success) {
         return { text: `invalid input for ${name}: ${parsed.error.message}`, isError: true };
       }
-      return tool.run(parsed.data, ctx);
+      return tool.run(parsed.data, { ...ctx, capabilities: capabilityList });
     },
   };
 }

@@ -25,6 +25,8 @@ export const AgentEventSchema = z.discriminatedUnion("type", [
     isError: z.boolean(),
     exitCode: z.number().nullable().optional(),
     durationMs: z.number(),
+    /** JSON trace of the call: module, tool, the file that declares the module, input, outcome. */
+    trace: z.unknown().optional(),
   }),
   z.object({
     ...base,

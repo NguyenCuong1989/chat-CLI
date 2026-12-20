@@ -11,6 +11,10 @@ export interface TerminalEntry {
   isError: boolean;
   exitCode: number | null | undefined;
   durationMs: number | undefined;
+  /** Full text of the tool result, shown when the tool printed nothing live. */
+  result: string;
+  /** JSON trace from the orchestrator: module, tool, declaring file, input, outcome. */
+  trace: unknown;
 }
 
 /** Folds the raw event stream into per-command entries, in the order they started. */
@@ -20,14 +24,14 @@ export function toTerminalEntries(events: AgentEvent[]): TerminalEntry[] {
     if (e.type === "tool_call") {
       byId.set(e.callId, {
         callId: e.callId, turnId: e.turnId, tool: e.tool, input: e.input,
-        output: "", done: false, isError: false, exitCode: undefined, durationMs: undefined,
+        output: "", done: false, isError: false, exitCode: undefined, durationMs: undefined, result: "", trace: undefined,
       });
     } else if (e.type === "tool_output") {
       const entry = byId.get(e.callId);
       if (entry) entry.output += e.chunk;
     } else if (e.type === "tool_result") {
       const entry = byId.get(e.callId);
-      if (entry) Object.assign(entry, { done: true, isError: e.isError, exitCode: e.exitCode, durationMs: e.durationMs });
+      if (entry) Object.assign(entry, { done: true, isError: e.isError, exitCode: e.exitCode, durationMs: e.durationMs, result: e.text, trace: e.trace });
     }
   }
   return [...byId.values()];

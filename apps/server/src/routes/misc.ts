@@ -31,6 +31,17 @@ export function miscRoutes(app: FastifyInstance, agent: Agent, uploads: Map<stri
     return { ok: true };
   });
 
+  // Đuôi log của các tiến trình chạy nền (server, web) để xem trên UI. Chỉ đọc, không ghi.
+  app.get<{ Querystring: { service?: string; lines?: string } }>("/api/logs", async (req, reply) => {
+    const service = z.enum(["server", "web"]).safeParse(req.query.service ?? "server");
+    if (!service.success) return reply.code(400).send({ error: "service must be server or web" });
+    const lines = Math.min(Math.max(Number(req.query.lines ?? 200) || 200, 1), 2000);
+    const file = join(agent.config.dataDir, "logs", `${service.data}.log`);
+    const text = await readFile(file, "utf8").catch(() => null);
+    if (text === null) return { service: service.data, lines: [], note: "chưa có log (chạy chatcli-up để tạo)" };
+    return { service: service.data, lines: text.split("\n").slice(-lines) };
+  });
+
   app.get("/api/capabilities", async () => {
     const names = (await readdir(agent.config.capabilitiesDir).catch(() => [] as string[]))
       .filter((f) => f.endsWith(".md"))

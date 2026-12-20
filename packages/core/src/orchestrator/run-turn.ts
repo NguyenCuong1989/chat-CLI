@@ -47,6 +47,22 @@ export async function runTurn(deps: TurnDeps, input: TurnInput): Promise<TurnRes
     return { status, finalText };
   };
 
+  // A task written as JSON ({"steps":[{"name","input"}]}) is executed by the loop itself, one tool at a time,
+  // through the same kernel and modules as a model call. The model only reads the results afterwards.
+  const task = parseTask(goal);
+  if (task) {
+    for (const [i, step] of task.steps.entries()) {
+      if (signal.aborted) return finish("aborted");
+      const use = { id: `task-${i + 1}`, name: step.name, input: step.input ?? {} };
+      messages.push({ role: "assistant", content: [{ type: "tool_use", ...use }] });
+      const result = await runOneTool(use, { kernel, bus, config, sessionId, turnId, signal });
+      messages.push({ role: "user", content: [result] });
+    }
+    const finalText = `Đã chạy ${task.steps.length} bước theo nhiệm vụ JSON. Xem khung terminal và kế hoạch.`;
+    emit({ type: "final_answer", text: finalText });
+    return finish("done", finalText);
+  }
+
   for (let step = 0; step < maxSteps; step++) {
     if (signal.aborted) return finish("aborted");
 
@@ -135,9 +151,37 @@ async function runOneTool(
     isError: output.isError ?? false,
     exitCode: output.exitCode ?? null,
     durationMs: Date.now() - started,
+    trace: {
+      module,
+      tool: use.name,
+      file: module ? declaringFile(module) : null,
+      input: use.input,
+      ok: !(output.isError ?? false),
+      exitCode: output.exitCode ?? null,
+      durationMs: Date.now() - started,
+    },
   } as never);
 
   return { type: "tool_result", tool_use_id: use.id, content: output.text, is_error: output.isError ?? false };
+}
+
+/** The file that declares a module. Modules named "mcp:<server>" are declared in modules/mcp/index.ts. */
+function declaringFile(module: string): string {
+  const dir = module.startsWith("mcp:") ? "mcp" : module;
+  return `packages/core/src/modules/${dir}/index.ts`;
+}
+
+interface TaskStep { name: string; input?: unknown }
+
+function parseTask(text: string): { steps: TaskStep[] } | undefined {
+  try {
+    const parsed = JSON.parse(text) as { steps?: unknown };
+    if (!Array.isArray(parsed.steps)) return undefined;
+    const steps = parsed.steps as TaskStep[];
+    return steps.every((st) => typeof st?.name === "string") ? { steps } : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 function lastUserText(messages: Message[]): string {

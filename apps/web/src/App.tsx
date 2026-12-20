@@ -6,12 +6,14 @@ import { Composer } from "./components/Composer";
 import { TerminalPane } from "./components/TerminalPane";
 import { PlanPane } from "./components/PlanPane";
 import { NotesPane } from "./components/NotesPane";
+import { LogsPane } from "./components/LogsPane";
 import { SettingsDialog } from "./components/SettingsDialog";
 
 const PANELS: Array<[Panel, string]> = [
   ["terminal", "Terminal"],
   ["plan", "Kế hoạch"],
   ["notes", "Ghi chú"],
+  ["logs", "Log"],
 ];
 
 export default function App() {
@@ -50,6 +52,9 @@ export default function App() {
             <span className="max-w-md truncate font-medium">{title}</span>
           </div>
           <div className="flex items-center gap-1 text-sm">
+            {currentId && (
+              <a href={`/api/sessions/${currentId}/export.md`} className="rounded-lg px-2.5 py-1.5 text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800">Xuất .md</a>
+            )}
             <button onClick={() => setSettingsOpen(true)} className="rounded-lg px-2.5 py-1.5 text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800">Cài đặt</button>
             <button onClick={() => setTheme(theme === "dark" ? "light" : "dark")} className="rounded-lg px-2.5 py-1.5 text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800" aria-label="Đổi giao diện">
               {theme === "dark" ? "Sáng" : "Tối"}
@@ -75,6 +80,7 @@ export default function App() {
                 {panel === "terminal" && <TerminalPane />}
                 {panel === "plan" && <PlanPane />}
                 {panel === "notes" && <NotesPane />}
+                {panel === "logs" && <LogsPane />}
               </div>
             </aside>
           </div>
