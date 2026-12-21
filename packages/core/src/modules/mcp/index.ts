@@ -69,9 +69,17 @@ export async function connectMcpModules(): Promise<Module[]> {
  * on that machine: start_process starts them, read_process_output is polled until they stop.
  */
 export async function connectRemoteConsole(): Promise<RemoteConsole | undefined> {
-  const server = parseServers(process.env.CHATCLI_MCP_SERVERS).find((s) => s.role === "console");
-  if (!server) return undefined;
-  const client = await connect(server);
+  let server: McpServerConfig | undefined;
+  let client: Client;
+  try {
+    server = parseServers(process.env.CHATCLI_MCP_SERVERS).find((s) => s.role === "console");
+    if (!server) return undefined;
+    client = await connect(server);
+  } catch (err) {
+    // A bad config, wrong URL or token must not stop the whole app: the console tools simply stay unavailable.
+    console.warn(`remote console không sẵn sàng: ${(err as Error).message}`);
+    return undefined;
+  }
   const call = async (name: string, args: Record<string, unknown>, signal?: AbortSignal): Promise<string> => {
     const result = (await client.callTool({ name, arguments: args }, undefined, signal ? { signal } : undefined)) as { content?: unknown; isError?: boolean };
     if (result.isError) throw new Error(`${name} failed: ${textOf(result)}`);
@@ -82,7 +90,13 @@ export async function connectRemoteConsole(): Promise<RemoteConsole | undefined>
       const line = shell === "powershell"
         ? `powershell -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command ${JSON.stringify(command)}`
         : `cmd.exe /d /s /c ${JSON.stringify(command)}`;
-      const started = JSON.parse(await call("start_process", { command: line, ...(cwd ? { cwd } : {}), timeout_ms: timeoutMs }, signal)) as { sessionId?: string; pid?: number };
+      // Arguments follow the PLE start_process schema: mode "shell" runs the line in the chosen shell.
+      const started = JSON.parse(await call("start_process", {
+        command: line,
+        mode: "shell",
+        shell: shell === "powershell" ? "powershell.exe" : "cmd.exe",
+        ...(cwd ? { cwd } : {}),
+      }, signal)) as { sessionId?: string; pid?: number };
       const handle = started.sessionId ?? started.pid;
       if (handle === undefined) throw new Error("start_process returned no session id");
       let output = "";
