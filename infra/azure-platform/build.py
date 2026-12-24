@@ -273,6 +273,50 @@ def render_bicep(spec):
     return count
 
 
+def check_capabilities(spec):
+    """Kiểm tra năng lực theo 8 bước tài liệu tham chiếu. Trả về danh sách kết quả."""
+    caps = json.loads((HERE / "capabilities.json").read_text(encoding="utf-8"))["capabilities"]
+    comps = {c["name"]: c for layer in spec["layers"] for c in layer["components"]}
+    flat = list(iter_values(spec))
+    results = []
+    for cap in caps:
+        problems = []
+        for name in cap.get("requires_components", []):
+            if name not in comps:
+                problems.append(f"thiếu thành phần {name}")
+        rp = cap.get("requires_param")
+        if rp:
+            comp = comps.get(rp["component"])
+            if comp is None or rp["param"] not in comp.get("params", {}):
+                problems.append(f"thiếu tham số {rp['component']}.{rp['param']}")
+        for rule in cap.get("forbidden", []):
+            comp = comps.get(rule["component"])
+            if comp and comp.get("params", {}).get(rule["param"]) == rule["value"]:
+                problems.append(f"vi phạm: {rule['component']}.{rule['param']} = {rule['value']}")
+        for key in cap.get("forbidden_keys", []):
+            if any(path.split(".")[-1] == key or path.split(".")[-1].startswith(key + "[") for path, _ in flat):
+                problems.append(f"có khóa bị cấm: {key}")
+        results.append({"id": cap["id"], "title": cap["title"],
+                        "status": "PASS" if not problems else "FAIL",
+                        "problems": problems,
+                        "manual": cap.get("manual", [])})
+    return results
+
+
+def render_capabilities(results):
+    lines = ["# Kiểm tra năng lực theo tài liệu tham chiếu Azure", "",
+             "Kiểm tra trên đặc tả, không chứng minh đã triển khai.", ""]
+    for r in results:
+        lines.append(f"## {r['id']} — {r['status']}")
+        lines.append(f"- {r['title']}")
+        for p in r["problems"]:
+            lines.append(f"- Lỗi: {p}")
+        for m in r["manual"]:
+            lines.append(f"- Ngoài phạm vi đặc tả (thủ công): {m}")
+        lines.append("")
+    return "\n".join(lines)
+
+
 def main():
     spec = json.loads(SPEC.read_text(encoding="utf-8"))
     errors = validate(spec)
@@ -300,8 +344,14 @@ def main():
     bicep_written = render_bicep(spec)
     (OUT / "skills-manifest.md").write_text(
         render_manifest(registry, index, mapping, used), encoding="utf-8")
+    cap_results = check_capabilities(spec)
+    (OUT / "capabilities.md").write_text(render_capabilities(cap_results), encoding="utf-8")
+    cap_failed = [r["id"] for r in cap_results if r["status"] == "FAIL"]
     report = {
-        "status": "ok",
+        "status": "ok" if not cap_failed else "capability_failed",
+        "capabilities_total": len(cap_results),
+        "capabilities_pass": len(cap_results) - len(cap_failed),
+        "capabilities_failed": cap_failed,
         "skills_in_registry": len(index),
         "skills_used_by_components": len(used),
         "plugins_required": sum(1 for p in registry["plugins"] if any(s in used for s in p["skills"])),

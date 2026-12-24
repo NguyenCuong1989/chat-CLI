@@ -1,5 +1,8 @@
 {
   "status": "ok",
+  "capabilities_total": 8,
+  "capabilities_pass": 8,
+  "capabilities_failed": [],
   "skills_in_registry": 62,
   "skills_used_by_components": 23,
   "plugins_required": 4,
