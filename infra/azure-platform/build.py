@@ -80,6 +80,78 @@ def render_plan(spec, todos):
     return "\n".join(lines)
 
 
+GUARDRAILS = [
+    "Managed identity, không có client secret trong code hay cấu hình.",
+    "Azure Policy: giới hạn region theo allowed-locations, bật mã hóa, chặn public endpoint.",
+    "Private Endpoint cho dịch vụ dữ liệu; public network access tắt mặc định.",
+    "Cost Management budget với cảnh báo 50/75/90/100 %.",
+    "Diagnostic settings gửi log về Log Analytics để lưu và kiểm toán.",
+]
+
+SERVICE_NOTES = {
+    "Storage": "Bật immutable blob và versioning cho artifact và bằng chứng.",
+    "Cosmos": "Dữ liệu vận hành dạng tài liệu; partition key và throughput phải được chốt.",
+    "SQL": "Dữ liệu giao dịch và quản trị; CMK nếu dữ liệu được phân loại confidential trở lên.",
+    "Foundry": "Chỉ là bề mặt agent và model; không thay thế Model Product Factory.",
+    "Machine Learning": "Hỗ trợ nghiên cứu và huấn luyện; không sở hữu quy trình phát hành.",
+    "API Management": "Điểm vào của client; policy xác thực và giới hạn tốc độ.",
+    "Front Door": "Ingress toàn cầu; WAF bật; chỉ mở khi có nhu cầu truy cập ngoài LAN.",
+    "Key Vault": "Lưu secret, key, certificate; purge protection bật.",
+    "Virtual Network": "Mạng riêng cho các dịch vụ; NSG mặc định deny.",
+    "Service Bus": "Hàng đợi có dead-letter; không lưu dữ liệu nhạy cảm không mã hóa.",
+    "Event Grid": "Phân phối sự kiện giữa các tầng; có retry và dead-letter.",
+    "Functions": "Xử lý nền cho tầng 02, 04, 08; không chứa logic nghiệp vụ của Model Factory.",
+    "Container Apps": "Runtime container cho agent và inference; scale tối đa được giới hạn.",
+    "App Service": "Control portal; xác thực bằng Entra ID.",
+    "Application Insights": "Telemetry và tracing của ứng dụng.",
+    "Log Analytics": "Retention theo quy định dữ liệu; là nơi gom log trung tâm.",
+    "Azure Monitor": "Cảnh báo theo error rate, latency và cost.",
+    "Logic Apps": "Quy trình phê duyệt và tích hợp connector.",
+    "Azure Policy": "Chỉ có hiệu lực khi được assign; nếu không có assignment thì không tồn tại.",
+    "RBAC": "Phân quyền theo chức năng; không gán Owner cho tài khoản dịch vụ.",
+}
+
+
+def render_component(spec, layer, comp):
+    note = next((v for k, v in SERVICE_NOTES.items() if k in comp["service"]), "Theo tài liệu tầng và đặc tả.")
+    lines = [
+        f"# {comp['name']}",
+        "",
+        f"- Tầng: `{layer['id']}`",
+        f"- Dịch vụ Azure: {comp['service']}",
+        f"- Trạng thái: `{spec['status_default']}` (chưa triển khai, chưa có bằng chứng)",
+        f"- Vai trò: {note}",
+        "",
+        "## Tham số",
+        "",
+    ]
+    for k, v in comp.get("params", {}).items():
+        lines.append(f"- `{k}`: `{json.dumps(v, ensure_ascii=False)}`")
+    lines += ["", "## Guardrail (theo tài liệu tham chiếu Azure)", ""]
+    lines += [f"- [ ] {g}" for g in GUARDRAILS]
+    lines += [
+        "",
+        "## Nguồn chính thức",
+        "",
+        f"- learn.microsoft.com/azure — tra cứu dịch vụ {comp['service']} trước khi khẳng định bất kỳ tính năng nào.",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def render_components(spec):
+    base = OUT / "components"
+    count = 0
+    for layer in spec["layers"]:
+        folder = base / layer["id"]
+        folder.mkdir(parents=True, exist_ok=True)
+        for comp in layer["components"]:
+            (folder / f"{comp['name']}.md").write_text(
+                render_component(spec, layer, comp), encoding="utf-8")
+            count += 1
+    return count
+
+
 def main():
     spec = json.loads(SPEC.read_text(encoding="utf-8"))
     errors = validate(spec)
@@ -100,10 +172,12 @@ def main():
     todo_lines = ["# Giá trị còn thiếu", ""]
     todo_lines += [f"- `{t['path']}` (khóa: {t['key']})" for t in todos]
     (OUT / "todo.md").write_text("\n".join(todo_lines) + "\n", encoding="utf-8")
+    written = render_components(spec)
     report = {
         "status": "ok",
         "layers": len(spec["layers"]),
         "components": sum(len(layer["components"]) for layer in spec["layers"]),
+        "component_files_written": written,
         "todo_count": len(todos),
         "ready_to_deploy": len(todos) == 0,
     }
