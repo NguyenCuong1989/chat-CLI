@@ -10,5 +10,23 @@ param workspace_name string = '<TODO:law_name>'
 @description('Tham số đặc tả: retention_days')
 param retention_days string = '<TODO:law_retention>'
 
-// TODO: resource Log Analytics — chưa đối chiếu schema, chưa viết thân.
-output status string = 'PLANNED'
+resource workspace 'Microsoft.OperationalInsights/workspaces@2025-02-01' = {
+  name: workspace_name
+  location: location
+  tags: {
+    owner: ownerTag
+  }
+  properties: {
+    sku: {
+      name: 'PerGB2018'
+    }
+    retentionInDays: int(retention_days)
+    publicNetworkAccessForIngestion: 'Disabled'
+    publicNetworkAccessForQuery: 'Disabled'
+    features: {
+      disableLocalAuth: true
+    }
+  }
+}
+
+output workspaceId string = workspace.id

@@ -267,6 +267,64 @@ output accountName string = cosmosAccount.name
 }
 
 
+# Thân đã đối chiếu schema (bicepschema_get): Log Analytics 2025-02-01, Storage 2025-01-01.
+# Budget chưa viết: cần ngày bắt đầu và email nhận cảnh báo, đặc tả chưa có.
+BICEP_BODIES.update({
+    "log-analytics": """resource workspace 'Microsoft.OperationalInsights/workspaces@2025-02-01' = {
+  name: workspace_name
+  location: location
+  tags: {
+    owner: ownerTag
+  }
+  properties: {
+    sku: {
+      name: 'PerGB2018'
+    }
+    retentionInDays: int(retention_days)
+    publicNetworkAccessForIngestion: 'Disabled'
+    publicNetworkAccessForQuery: 'Disabled'
+    features: {
+      disableLocalAuth: true
+    }
+  }
+}
+
+output workspaceId string = workspace.id
+""",
+    "artifact-storage": """resource storage 'Microsoft.Storage/storageAccounts@2025-01-01' = {
+  name: account_name
+  location: location
+  kind: 'StorageV2'
+  sku: {
+    name: 'Standard_ZRS'
+  }
+  tags: {
+    owner: ownerTag
+  }
+  properties: {
+    minimumTlsVersion: 'TLS1_2'
+    allowBlobPublicAccess: false
+    allowSharedKeyAccess: false
+    defaultToOAuthAuthentication: true
+    publicNetworkAccess: 'Disabled'
+    supportsHttpsTrafficOnly: true
+    immutableStorageWithVersioning: {
+      enabled: true
+    }
+    networkAcls: {
+      defaultAction: 'Deny'
+      bypass: 'AzureServices'
+    }
+  }
+}
+
+// immutability_days được áp dụng theo từng container (immutabilityPolicy), không ở tài khoản.
+output storageId string = storage.id
+output immutabilityDays int = int(immutability_days)
+""",
+})
+
+
 def bicep_type(value):
     if isinstance(value, bool):
         return "bool"
