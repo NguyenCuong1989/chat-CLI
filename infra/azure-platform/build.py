@@ -205,13 +205,84 @@ def render_manifest(registry, index, mapping, used):
     return "\n".join(lines)
 
 
+# Thân resource đã đối chiếu với Bicep schema (bicepschema_get).
+# apiVersion lấy đúng từ schema: Microsoft.KeyVault/vaults@2024-11-01,
+# Microsoft.DocumentDB/databaseAccounts@2025-04-15.
+BICEP_BODIES = {
+    "key-vault": """resource vault 'Microsoft.KeyVault/vaults@2024-11-01' = {
+  name: name
+  location: location
+  tags: {
+    owner: ownerTag
+  }
+  properties: {
+    tenantId: tenantId
+    sku: {
+      family: 'A'
+      name: 'standard'
+    }
+    enableRbacAuthorization: true
+    enableSoftDelete: true
+    softDeleteRetentionInDays: 90
+    enablePurgeProtection: purge_protection
+    publicNetworkAccess: 'Disabled'
+    networkAcls: {
+      bypass: 'AzureServices'
+      defaultAction: 'Deny'
+    }
+  }
+}
+
+output vaultName string = vault.name
+""",
+    "cosmos": """resource cosmosAccount 'Microsoft.DocumentDB/databaseAccounts@2025-04-15' = {
+  name: account_name
+  location: location
+  kind: 'GlobalDocumentDB'
+  tags: {
+    owner: ownerTag
+  }
+  properties: {
+    databaseAccountOfferType: 'Standard'
+    locations: [
+      {
+        locationName: location
+        failoverPriority: 0
+        isZoneRedundant: false
+      }
+    ]
+    consistencyPolicy: {
+      defaultConsistencyLevel: 'Session'
+    }
+    publicNetworkAccess: 'Disabled'
+    disableLocalAuth: true
+    minimalTlsVersion: 'Tls12'
+    networkAclBypass: 'None'
+    enableAutomaticFailover: false
+  }
+}
+
+output accountName string = cosmosAccount.name
+""",
+}
+
+
+def bicep_type(value):
+    if isinstance(value, bool):
+        return "bool"
+    if isinstance(value, list):
+        return "array"
+    if isinstance(value, (int, float)):
+        return "int"
+    return "string"
+
+
 def bicep_module(spec, layer, comp):
-    """Module Bicep cho một thành phần: tham số theo đặc tả, thân resource là TODO."""
+    """Module Bicep: tham số theo đặc tả; thân resource lấy từ BICEP_BODIES nếu đã đối chiếu schema."""
     params = comp.get("params", {})
+    body = BICEP_BODIES.get(comp["name"])
     lines = [
         f"// {comp['name']} — {comp['service']} — tầng {layer['id']}",
-        "// Trạng thái: PLANNED. Thân resource chưa viết: apiVersion và thuộc tính",
-        "// phải đối chiếu tài liệu Microsoft (learn.microsoft.com/azure) khi cài skill.",
         "// Guardrail: managed identity; không secret; public network tắt; log về Log Analytics.",
         "",
         "@description('Region triển khai')",
@@ -219,15 +290,23 @@ def bicep_module(spec, layer, comp):
         "@description('Tag owner')",
         "param ownerTag string",
     ]
-    for key in params:
+    if body and "tenantId" in body:
+        lines += ["@description('Tenant Entra ID')", "param tenantId string"]
+    for key, value in params.items():
         lines.append(f"@description('Tham số đặc tả: {key}')")
-        lines.append(f"param {key} string = '<TODO:{key}>'")
-    lines += [
-        "",
-        f"// TODO: resource {comp['service']} — viết sau khi đối chiếu tài liệu.",
-        "output status string = 'PLANNED'",
-        "",
-    ]
+        if isinstance(value, str) and value.startswith("<TODO"):
+            lines.append(f"param {key} string = '{value}'")
+        else:
+            lines.append(f"param {key} {bicep_type(value)}")
+    lines.append("")
+    if body:
+        lines.append(body)
+    else:
+        lines += [
+            f"// TODO: resource {comp['service']} — chưa đối chiếu schema, chưa viết thân.",
+            "output status string = 'PLANNED'",
+            "",
+        ]
     return "\n".join(lines)
 
 
@@ -242,6 +321,7 @@ def bicep_main(spec):
         "",
         f"param location string = '{g['primary_region']}'",
         f"param ownerTag string = '{g['owner_tag']}'",
+        f"param tenantId string = '{g['tenant_id']}'",
         "",
     ]
     for layer in spec["layers"]:
@@ -252,8 +332,19 @@ def bicep_main(spec):
             lines.append("  params: {")
             lines.append("    location: location")
             lines.append("    ownerTag: ownerTag")
-            for key in comp.get("params", {}):
-                lines.append(f"    {key}: '<TODO:{key}>'")
+            body = BICEP_BODIES.get(comp["name"], "")
+            if "tenantId" in body:
+                lines.append("    tenantId: tenantId")
+            for key, value in comp.get("params", {}).items():
+                if isinstance(value, bool):
+                    literal = "true" if value else "false"
+                elif isinstance(value, (int, float)):
+                    literal = str(value)
+                elif isinstance(value, list):
+                    literal = "[" + ", ".join(f"'{v}'" for v in value) + "]"
+                else:
+                    literal = f"'{value}'"
+                lines.append(f"    {key}: {literal}")
             lines.append("  }")
             lines.append("}")
             lines.append("")

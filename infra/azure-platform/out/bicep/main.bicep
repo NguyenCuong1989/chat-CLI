@@ -6,14 +6,15 @@ targetScope = 'resourceGroup'
 
 param location string = '<TODO:primary_region>'
 param ownerTag string = '<TODO:owner>'
+param tenantId string = '<TODO:tenant_id>'
 
 module azure_policy 'modules/azure-policy.bicep' = {
   name: 'azure_policy'
   params: {
     location: location
     ownerTag: ownerTag
-    assignment_scope: '<TODO:assignment_scope>'
-    allowed_regions: '<TODO:allowed_regions>'
+    assignment_scope: '<TODO:policy_scope>'
+    allowed_regions: ['<TODO:primary_region>']
   }
 }
 
@@ -23,7 +24,7 @@ module rbac 'modules/rbac.bicep' = {
     location: location
     ownerTag: ownerTag
     principals: '<TODO:principals>'
-    role: '<TODO:role>'
+    role: '<TODO:least_privilege_role>'
   }
 }
 
@@ -32,8 +33,8 @@ module ai_foundry 'modules/ai-foundry.bicep' = {
   params: {
     location: location
     ownerTag: ownerTag
-    account_name: '<TODO:account_name>'
-    project_name: '<TODO:project_name>'
+    account_name: '<TODO:foundry_account>'
+    project_name: '<TODO:foundry_project>'
   }
 }
 
@@ -42,7 +43,7 @@ module aml_workspace 'modules/aml-workspace.bicep' = {
   params: {
     location: location
     ownerTag: ownerTag
-    workspace_name: '<TODO:workspace_name>'
+    workspace_name: '<TODO:aml_workspace>'
   }
 }
 
@@ -51,8 +52,8 @@ module artifact_storage 'modules/artifact-storage.bicep' = {
   params: {
     location: location
     ownerTag: ownerTag
-    account_name: '<TODO:account_name>'
-    immutability_days: '<TODO:immutability_days>'
+    account_name: '<TODO:storage_account>'
+    immutability_days: '<TODO:retention_days>'
   }
 }
 
@@ -61,7 +62,7 @@ module event_bus 'modules/event-bus.bicep' = {
   params: {
     location: location
     ownerTag: ownerTag
-    namespace: '<TODO:namespace>'
+    namespace: '<TODO:servicebus_namespace>'
   }
 }
 
@@ -70,7 +71,7 @@ module event_grid 'modules/event-grid.bicep' = {
   params: {
     location: location
     ownerTag: ownerTag
-    topic: '<TODO:topic>'
+    topic: '<TODO:eventgrid_topic>'
   }
 }
 
@@ -79,7 +80,7 @@ module functions 'modules/functions.bicep' = {
   params: {
     location: location
     ownerTag: ownerTag
-    app_name: '<TODO:app_name>'
+    app_name: '<TODO:functions_app>'
   }
 }
 
@@ -88,7 +89,7 @@ module cosmos 'modules/cosmos.bicep' = {
   params: {
     location: location
     ownerTag: ownerTag
-    account_name: '<TODO:account_name>'
+    account_name: '<TODO:cosmos_account>'
   }
 }
 
@@ -97,8 +98,8 @@ module agent_runtime 'modules/agent-runtime.bicep' = {
   params: {
     location: location
     ownerTag: ownerTag
-    environment: '<TODO:environment>'
-    app_name: '<TODO:app_name>'
+    environment: '<TODO:aca_environment>'
+    app_name: '<TODO:agent_app>'
   }
 }
 
@@ -107,8 +108,8 @@ module control_portal 'modules/control-portal.bicep' = {
   params: {
     location: location
     ownerTag: ownerTag
-    plan: '<TODO:plan>'
-    app_name: '<TODO:app_name>'
+    plan: '<TODO:app_service_plan>'
+    app_name: '<TODO:control_app>'
   }
 }
 
@@ -117,8 +118,8 @@ module api_gateway 'modules/api-gateway.bicep' = {
   params: {
     location: location
     ownerTag: ownerTag
-    name: '<TODO:name>'
-    publisher_email: '<TODO:publisher_email>'
+    name: '<TODO:apim_name>'
+    publisher_email: '<TODO:alert_email>'
   }
 }
 
@@ -127,7 +128,7 @@ module agent_insights 'modules/agent-insights.bicep' = {
   params: {
     location: location
     ownerTag: ownerTag
-    name: '<TODO:name>'
+    name: '<TODO:appinsights_name>'
   }
 }
 
@@ -136,7 +137,7 @@ module edge_front_door 'modules/edge-front-door.bicep' = {
   params: {
     location: location
     ownerTag: ownerTag
-    profile: '<TODO:profile>'
+    profile: '<TODO:frontdoor_profile>'
   }
 }
 
@@ -145,7 +146,7 @@ module inference_container_apps 'modules/inference-container-apps.bicep' = {
   params: {
     location: location
     ownerTag: ownerTag
-    app_name: '<TODO:app_name>'
+    app_name: '<TODO:inference_app>'
   }
 }
 
@@ -154,8 +155,9 @@ module key_vault 'modules/key-vault.bicep' = {
   params: {
     location: location
     ownerTag: ownerTag
-    name: '<TODO:name>'
-    purge_protection: '<TODO:purge_protection>'
+    tenantId: tenantId
+    name: '<TODO:keyvault_name>'
+    purge_protection: true
   }
 }
 
@@ -164,7 +166,7 @@ module vnet 'modules/vnet.bicep' = {
   params: {
     location: location
     ownerTag: ownerTag
-    address_space: '<TODO:address_space>'
+    address_space: '<TODO:vnet_cidr>'
   }
 }
 
@@ -173,8 +175,8 @@ module commercial_sql 'modules/commercial-sql.bicep' = {
   params: {
     location: location
     ownerTag: ownerTag
-    server: '<TODO:server>'
-    database: '<TODO:database>'
+    server: '<TODO:sql_server>'
+    database: '<TODO:sql_db>'
   }
 }
 
@@ -183,7 +185,7 @@ module logic_apps 'modules/logic-apps.bicep' = {
   params: {
     location: location
     ownerTag: ownerTag
-    name: '<TODO:name>'
+    name: '<TODO:logic_app>'
   }
 }
 
@@ -192,8 +194,8 @@ module log_analytics 'modules/log-analytics.bicep' = {
   params: {
     location: location
     ownerTag: ownerTag
-    workspace_name: '<TODO:workspace_name>'
-    retention_days: '<TODO:retention_days>'
+    workspace_name: '<TODO:law_name>'
+    retention_days: '<TODO:law_retention>'
   }
 }
 
@@ -211,8 +213,8 @@ module budget 'modules/budget.bicep' = {
   params: {
     location: location
     ownerTag: ownerTag
-    amount: '<TODO:amount>'
-    thresholds: '<TODO:thresholds>'
+    amount: '<TODO:monthly_budget>'
+    thresholds: ['50', '75', '90', '100']
   }
 }
 
@@ -221,6 +223,6 @@ module audit_log 'modules/audit-log.bicep' = {
   params: {
     location: location
     ownerTag: ownerTag
-    workspace_name: '<TODO:workspace_name>'
+    workspace_name: '<TODO:law_name>'
   }
 }

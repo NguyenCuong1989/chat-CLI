@@ -1,6 +1,4 @@
 // control-portal — App Service — tầng 03_AI_AGENT_PRODUCT_FACTORY
-// Trạng thái: PLANNED. Thân resource chưa viết: apiVersion và thuộc tính
-// phải đối chiếu tài liệu Microsoft (learn.microsoft.com/azure) khi cài skill.
 // Guardrail: managed identity; không secret; public network tắt; log về Log Analytics.
 
 @description('Region triển khai')
@@ -8,9 +6,9 @@ param location string
 @description('Tag owner')
 param ownerTag string
 @description('Tham số đặc tả: plan')
-param plan string = '<TODO:plan>'
+param plan string = '<TODO:app_service_plan>'
 @description('Tham số đặc tả: app_name')
-param app_name string = '<TODO:app_name>'
+param app_name string = '<TODO:control_app>'
 
-// TODO: resource App Service — viết sau khi đối chiếu tài liệu.
+// TODO: resource App Service — chưa đối chiếu schema, chưa viết thân.
 output status string = 'PLANNED'

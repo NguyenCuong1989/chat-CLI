@@ -1,6 +1,4 @@
 // budget — Cost Management Budget — tầng 08_AZURE_OPTIONAL_INFRASTRUCTURE
-// Trạng thái: PLANNED. Thân resource chưa viết: apiVersion và thuộc tính
-// phải đối chiếu tài liệu Microsoft (learn.microsoft.com/azure) khi cài skill.
 // Guardrail: managed identity; không secret; public network tắt; log về Log Analytics.
 
 @description('Region triển khai')
@@ -8,9 +6,9 @@ param location string
 @description('Tag owner')
 param ownerTag string
 @description('Tham số đặc tả: amount')
-param amount string = '<TODO:amount>'
+param amount string = '<TODO:monthly_budget>'
 @description('Tham số đặc tả: thresholds')
-param thresholds string = '<TODO:thresholds>'
+param thresholds array
 
-// TODO: resource Cost Management Budget — viết sau khi đối chiếu tài liệu.
+// TODO: resource Cost Management Budget — chưa đối chiếu schema, chưa viết thân.
 output status string = 'PLANNED'

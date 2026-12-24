@@ -1,6 +1,4 @@
 // cosmos — Cosmos DB — tầng 02_MODEL_PRODUCT_FACTORY
-// Trạng thái: PLANNED. Thân resource chưa viết: apiVersion và thuộc tính
-// phải đối chiếu tài liệu Microsoft (learn.microsoft.com/azure) khi cài skill.
 // Guardrail: managed identity; không secret; public network tắt; log về Log Analytics.
 
 @description('Region triển khai')
@@ -8,7 +6,33 @@ param location string
 @description('Tag owner')
 param ownerTag string
 @description('Tham số đặc tả: account_name')
-param account_name string = '<TODO:account_name>'
+param account_name string = '<TODO:cosmos_account>'
 
-// TODO: resource Cosmos DB — viết sau khi đối chiếu tài liệu.
-output status string = 'PLANNED'
+resource cosmosAccount 'Microsoft.DocumentDB/databaseAccounts@2025-04-15' = {
+  name: account_name
+  location: location
+  kind: 'GlobalDocumentDB'
+  tags: {
+    owner: ownerTag
+  }
+  properties: {
+    databaseAccountOfferType: 'Standard'
+    locations: [
+      {
+        locationName: location
+        failoverPriority: 0
+        isZoneRedundant: false
+      }
+    ]
+    consistencyPolicy: {
+      defaultConsistencyLevel: 'Session'
+    }
+    publicNetworkAccess: 'Disabled'
+    disableLocalAuth: true
+    minimalTlsVersion: 'Tls12'
+    networkAclBypass: 'None'
+    enableAutomaticFailover: false
+  }
+}
+
+output accountName string = cosmosAccount.name
