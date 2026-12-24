@@ -1,0 +1,183 @@
+{
+  "plugin": "Azure Skills",
+  "plugin_id": "plugin_01UFfd9D6BU5fg9SKzwXWzX2",
+  "status_note": "Mô tả lấy từ danh sách skill đã đọc (system listing). Nội dung chi tiết của từng skill chưa đọc vì plugin chưa cài.",
+  "systems": [
+    {
+      "skill": "airunway-aks-setup",
+      "description": "Thiết lập AI Runway trên AKS: kiểm tra cụm, cài controller, đánh giá GPU, triển khai model đầu tiên.",
+      "source": "listing"
+    },
+    {
+      "skill": "appinsights-instrumentation",
+      "description": "Hướng dẫn gắn Application Insights cho web app: mẫu telemetry, cấu hình SDK.",
+      "source": "listing"
+    },
+    {
+      "skill": "azure-ai",
+      "description": "Azure AI: Search (vector, hybrid, semantic), Speech (STT, TTS), OCR và transcribe.",
+      "source": "listing"
+    },
+    {
+      "skill": "azure-aigateway",
+      "description": "Cấu hình API Management làm AI Gateway: semantic cache, token limit, content safety, load balancing.",
+      "source": "listing"
+    },
+    {
+      "skill": "azure-app-onboard",
+      "description": "Điều phối đầu-cuối từ ý tưởng hoặc app có sẵn đến deployment, kèm ước tính chi phí và duyệt trước khi deploy.",
+      "source": "listing"
+    },
+    {
+      "skill": "azure-app-onboard-prereq",
+      "description": "Đánh giá mã nguồn đã sẵn sàng deploy chưa: build, dependency, stack, blocker.",
+      "source": "listing"
+    },
+    {
+      "skill": "azure-cloud-migrate",
+      "description": "Đánh giá và chuyển workload từ cloud khác sang Azure (Lambda, Beanstalk, Fargate, Cloud Run...).",
+      "source": "listing"
+    },
+    {
+      "skill": "azure-compliance",
+      "description": "Kiểm toán compliance và bảo mật bằng azqr, kiểm tra hết hạn Key Vault, tài nguyên mồ côi.",
+      "source": "listing"
+    },
+    {
+      "skill": "azure-compute",
+      "description": "Định tuyến VM và VMSS: chọn SKU, so sánh giá, scale set, capacity reservation.",
+      "source": "listing"
+    },
+    {
+      "skill": "azure-cost",
+      "description": "Quản lý chi phí: truy vấn, dự báo, tối ưu lãng phí, rightsize VM.",
+      "source": "listing"
+    },
+    {
+      "skill": "azure-deploy",
+      "description": "Thực thi deployment cho app đã chuẩn bị (azd up, bicep, terraform apply) có cơ chế phục hồi lỗi.",
+      "source": "listing"
+    },
+    {
+      "skill": "azure-diagnostics",
+      "description": "Gỡ lỗi sự cố production bằng AppLens, Azure Monitor, resource health: App Service, AKS, VM, messaging.",
+      "source": "listing"
+    },
+    {
+      "skill": "azure-enterprise-infra-planner",
+      "description": "Thiết kế hạ tầng doanh nghiệp: landing zone, hub-spoke, DR đa vùng, private endpoint, sinh Bicep hoặc Terraform.",
+      "source": "listing"
+    },
+    {
+      "skill": "azure-kubernetes",
+      "description": "Lập kế hoạch và cấu hình AKS production: SKU, mạng, bảo mật, autoscaling, chi phí.",
+      "source": "listing"
+    },
+    {
+      "skill": "azure-kubernetes-app-deploy",
+      "description": "Triển khai ứng dụng lên AKS.",
+      "source": "name_only"
+    },
+    {
+      "skill": "azure-kubernetes-automatic-readiness",
+      "description": "Kiểm tra mức sẵn sàng để chuyển cụm AKS sang chế độ Automatic.",
+      "source": "name_only"
+    },
+    {
+      "skill": "azure-kusto",
+      "description": "Truy vấn Azure Data Explorer (Kusto) bằng KQL cho log, telemetry, chuỗi thời gian.",
+      "source": "listing"
+    },
+    {
+      "skill": "azure-messaging",
+      "description": "Xử lý sự cố SDK Event Hubs và Service Bus: kết nối, xác thực, lock, dead letter.",
+      "source": "listing"
+    },
+    {
+      "skill": "azure-prepare",
+      "description": "Chuẩn bị dự án azd: sinh azure.yaml, hạ tầng Bicep hoặc Terraform, Dockerfile.",
+      "source": "listing"
+    },
+    {
+      "skill": "azure-quotas",
+      "description": "Kiểm tra và quản lý quota, mức sử dụng, khả dụng theo region cho lập kế hoạch công suất.",
+      "source": "listing"
+    },
+    {
+      "skill": "azure-reliability",
+      "description": "Đánh giá độ tin cậy App Service và Functions: zone redundancy, health probe, failover đa vùng.",
+      "source": "listing"
+    },
+    {
+      "skill": "azure-resource-lookup",
+      "description": "Liệt kê và tìm tài nguyên qua các subscription, tra cứu Azure Resource Graph, kiểm kê.",
+      "source": "listing"
+    },
+    {
+      "skill": "azure-resource-visualizer",
+      "description": "Phân tích resource group và sinh sơ đồ kiến trúc Mermaid.",
+      "source": "listing"
+    },
+    {
+      "skill": "azure-storage",
+      "description": "Blob, File, Queue, Table, Data Lake: tầng truy cập, lifecycle, tài khoản lưu trữ.",
+      "source": "listing"
+    },
+    {
+      "skill": "azure-upgrade",
+      "description": "Đánh giá và nâng cấp workload giữa các plan, tier, SKU; hiện đại hóa SDK Java.",
+      "source": "listing"
+    },
+    {
+      "skill": "azure-validate",
+      "description": "Kiểm tra trước deploy: cấu hình, Bicep hoặc Terraform, RBAC, managed identity, what-if.",
+      "source": "listing"
+    },
+    {
+      "skill": "capacity",
+      "description": "Kiểm tra và đảm bảo công suất cho deployment, chủ yếu Microsoft Foundry.",
+      "source": "name_only"
+    },
+    {
+      "skill": "customize",
+      "description": "Tùy biến cấu hình của một hệ thành phần Foundry (model, agent, deployment).",
+      "source": "name_only"
+    },
+    {
+      "skill": "deploy-model",
+      "description": "Triển khai model lên Microsoft Foundry: chọn model, deployment, quota.",
+      "source": "name_only"
+    },
+    {
+      "skill": "entra-agent-id",
+      "description": "Cấp phát Agent Identity Blueprint và Agent Identity trên Microsoft Entra, cấu hình token exchange cho agent.",
+      "source": "listing"
+    },
+    {
+      "skill": "entra-app-registration",
+      "description": "Đăng ký ứng dụng Entra ID, OAuth 2.0, MSAL, API permission, service principal.",
+      "source": "listing"
+    },
+    {
+      "skill": "finetuning",
+      "description": "Tinh chỉnh model trên Foundry: SFT, DPO, RFT, dataset và evaluation.",
+      "source": "name_only"
+    },
+    {
+      "skill": "microsoft-foundry",
+      "description": "Xây dựng, triển khai, đánh giá, tối ưu agent và model trên Microsoft Foundry đầu-cuối.",
+      "source": "listing"
+    },
+    {
+      "skill": "preset",
+      "description": "Áp dụng cấu hình mẫu (preset) cho một hệ Azure.",
+      "source": "name_only"
+    },
+    {
+      "skill": "python-appservice-deploy",
+      "description": "Triển khai ứng dụng Python (Flask, Django, FastAPI) lên App Service Linux.",
+      "source": "listing"
+    }
+  ],
+  "systems_count": 35
+}

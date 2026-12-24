@@ -408,6 +408,35 @@ def render_capabilities(results):
     return "\n".join(lines)
 
 
+def render_skill_systems(mapping):
+    """Mỗi skill của Azure Skills là một hệ con riêng: một file mô tả, trạng thái, thành phần dùng."""
+    data = json.loads((HERE / "skill_systems.json").read_text(encoding="utf-8"))
+    base = OUT / "skill-systems"
+    base.mkdir(parents=True, exist_ok=True)
+    count = 0
+    for system in data["systems"]:
+        skill = system["skill"]
+        comps = sorted(c for c, skills in mapping.items() if skill in skills)
+        note = ("Mô tả từ danh sách skill." if system["source"] == "listing"
+                else "Mô tả suy ra từ tên, chưa đọc nội dung skill.")
+        lines = [
+            f"# {skill}",
+            "",
+            f"- Plugin: {data['plugin']}",
+            f"- Trạng thái: `NOT_INSTALLED` (chưa cài, chưa triển khai)",
+            f"- Mô tả: {system['description']}",
+            f"- Nguồn: {note}",
+            "",
+            "## Thành phần dùng hệ này",
+            "",
+        ]
+        lines += [f"- `{c}`" for c in comps] or ["- (chưa có thành phần nào ánh xạ tới skill này)"]
+        lines += ["", "## Nguồn chính thức", "", "- learn.microsoft.com/azure — đối chiếu trước khi khẳng định tính năng.", ""]
+        (base / f"{skill}.md").write_text("\n".join(lines), encoding="utf-8")
+        count += 1
+    return count
+
+
 def main():
     spec = json.loads(SPEC.read_text(encoding="utf-8"))
     errors = validate(spec)
@@ -435,6 +464,7 @@ def main():
     bicep_written = render_bicep(spec)
     (OUT / "skills-manifest.md").write_text(
         render_manifest(registry, index, mapping, used), encoding="utf-8")
+    skill_systems_written = render_skill_systems(mapping)
     cap_results = check_capabilities(spec)
     (OUT / "capabilities.md").write_text(render_capabilities(cap_results), encoding="utf-8")
     cap_failed = [r["id"] for r in cap_results if r["status"] == "FAIL"]
@@ -450,6 +480,7 @@ def main():
         "components": sum(len(layer["components"]) for layer in spec["layers"]),
         "component_files_written": written,
         "bicep_modules_written": bicep_written,
+        "skill_systems_written": skill_systems_written,
         "todo_count": len(todos),
         "ready_to_deploy": len(todos) == 0,
     }
