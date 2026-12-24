@@ -152,9 +152,65 @@ def render_components(spec):
     return count
 
 
+def load_skill_index():
+    """Trả về (skill -> plugin), kiểm tra danh mục skill."""
+    registry = json.loads((HERE / "skill_registry.json").read_text(encoding="utf-8"))
+    index = {}
+    for plugin in registry["plugins"]:
+        for skill in plugin["skills"]:
+            if skill in index:
+                raise ValueError(f"Skill trùng giữa hai plugin: {skill}")
+            index[skill] = plugin
+    return registry, index
+
+
+def check_skill_map(spec, index):
+    """Mỗi thành phần phải có ánh xạ, và mọi skill được ánh xạ phải có trong danh mục."""
+    mapping = json.loads((HERE / "component_skills.json").read_text(encoding="utf-8"))["map"]
+    errors, used = [], set()
+    for layer in spec["layers"]:
+        for comp in layer["components"]:
+            name = comp["name"]
+            skills = mapping.get(name)
+            if skills is None:
+                errors.append(f"Thành phần chưa có ánh xạ skill: {name}")
+                continue
+            for s in skills:
+                if s not in index:
+                    errors.append(f"Skill không có trong danh mục: {s} (thành phần {name})")
+                used.add(s)
+    return mapping, errors, used
+
+
+def render_manifest(registry, index, mapping, used):
+    lines = [
+        "# Manifest cài đặt skill — LLM_ALPHA trên Azure",
+        "",
+        "Trạng thái toàn bộ: NOT_INSTALLED. Cài bằng thẻ trong claude.ai, không cài bằng script.",
+        "",
+        "## Plugin cần cài",
+        "",
+    ]
+    for p in registry["plugins"]:
+        needed = sorted(s for s in p["skills"] if s in used)
+        lines.append(f"- **{p['name']}** ({p['publisher']}) — `{p['status']}`")
+        lines.append(f"  - Cài: {p['install']}")
+        lines.append(f"  - Skill được dùng: {len(needed)} / {len(p['skills'])}")
+        for s in needed:
+            lines.append(f"    - `{s}`")
+    lines += ["", "## Ánh xạ thành phần → skill", ""]
+    for comp, skills in mapping.items():
+        lines.append(f"- `{comp}`: " + ", ".join(f"`{s}`" for s in skills))
+    lines += ["", "## Ghi chú", "", registry["status_note"], ""]
+    return "\n".join(lines)
+
+
 def main():
     spec = json.loads(SPEC.read_text(encoding="utf-8"))
     errors = validate(spec)
+    registry, index = load_skill_index()
+    mapping, map_errors, used = check_skill_map(spec, index)
+    errors += map_errors
     if errors:
         print("Đặc tả không hợp lệ:")
         for e in errors:
@@ -173,8 +229,13 @@ def main():
     todo_lines += [f"- `{t['path']}` (khóa: {t['key']})" for t in todos]
     (OUT / "todo.md").write_text("\n".join(todo_lines) + "\n", encoding="utf-8")
     written = render_components(spec)
+    (OUT / "skills-manifest.md").write_text(
+        render_manifest(registry, index, mapping, used), encoding="utf-8")
     report = {
         "status": "ok",
+        "skills_in_registry": len(index),
+        "skills_used_by_components": len(used),
+        "plugins_required": sum(1 for p in registry["plugins"] if any(s in used for s in p["skills"])),
         "layers": len(spec["layers"]),
         "components": sum(len(layer["components"]) for layer in spec["layers"]),
         "component_files_written": written,

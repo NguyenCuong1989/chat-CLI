@@ -1,5 +1,8 @@
 {
   "status": "ok",
+  "skills_in_registry": 62,
+  "skills_used_by_components": 23,
+  "plugins_required": 4,
   "layers": 10,
   "components": 23,
   "component_files_written": 23,
