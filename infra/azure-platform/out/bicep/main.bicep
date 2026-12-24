@@ -1,0 +1,226 @@
+// LLM_ALPHA — Azure — phiên bản 0.1.0
+// File sinh tự động từ system.spec.json. Không sửa tay phần module.
+// Trạng thái: PLANNED. Chưa triển khai.
+
+targetScope = 'resourceGroup'
+
+param location string = '<TODO:primary_region>'
+param ownerTag string = '<TODO:owner>'
+
+module azure_policy 'modules/azure-policy.bicep' = {
+  name: 'azure_policy'
+  params: {
+    location: location
+    ownerTag: ownerTag
+    assignment_scope: '<TODO:assignment_scope>'
+    allowed_regions: '<TODO:allowed_regions>'
+  }
+}
+
+module rbac 'modules/rbac.bicep' = {
+  name: 'rbac'
+  params: {
+    location: location
+    ownerTag: ownerTag
+    principals: '<TODO:principals>'
+    role: '<TODO:role>'
+  }
+}
+
+module ai_foundry 'modules/ai-foundry.bicep' = {
+  name: 'ai_foundry'
+  params: {
+    location: location
+    ownerTag: ownerTag
+    account_name: '<TODO:account_name>'
+    project_name: '<TODO:project_name>'
+  }
+}
+
+module aml_workspace 'modules/aml-workspace.bicep' = {
+  name: 'aml_workspace'
+  params: {
+    location: location
+    ownerTag: ownerTag
+    workspace_name: '<TODO:workspace_name>'
+  }
+}
+
+module artifact_storage 'modules/artifact-storage.bicep' = {
+  name: 'artifact_storage'
+  params: {
+    location: location
+    ownerTag: ownerTag
+    account_name: '<TODO:account_name>'
+    immutability_days: '<TODO:immutability_days>'
+  }
+}
+
+module event_bus 'modules/event-bus.bicep' = {
+  name: 'event_bus'
+  params: {
+    location: location
+    ownerTag: ownerTag
+    namespace: '<TODO:namespace>'
+  }
+}
+
+module event_grid 'modules/event-grid.bicep' = {
+  name: 'event_grid'
+  params: {
+    location: location
+    ownerTag: ownerTag
+    topic: '<TODO:topic>'
+  }
+}
+
+module functions 'modules/functions.bicep' = {
+  name: 'functions'
+  params: {
+    location: location
+    ownerTag: ownerTag
+    app_name: '<TODO:app_name>'
+  }
+}
+
+module cosmos 'modules/cosmos.bicep' = {
+  name: 'cosmos'
+  params: {
+    location: location
+    ownerTag: ownerTag
+    account_name: '<TODO:account_name>'
+  }
+}
+
+module agent_runtime 'modules/agent-runtime.bicep' = {
+  name: 'agent_runtime'
+  params: {
+    location: location
+    ownerTag: ownerTag
+    environment: '<TODO:environment>'
+    app_name: '<TODO:app_name>'
+  }
+}
+
+module control_portal 'modules/control-portal.bicep' = {
+  name: 'control_portal'
+  params: {
+    location: location
+    ownerTag: ownerTag
+    plan: '<TODO:plan>'
+    app_name: '<TODO:app_name>'
+  }
+}
+
+module api_gateway 'modules/api-gateway.bicep' = {
+  name: 'api_gateway'
+  params: {
+    location: location
+    ownerTag: ownerTag
+    name: '<TODO:name>'
+    publisher_email: '<TODO:publisher_email>'
+  }
+}
+
+module agent_insights 'modules/agent-insights.bicep' = {
+  name: 'agent_insights'
+  params: {
+    location: location
+    ownerTag: ownerTag
+    name: '<TODO:name>'
+  }
+}
+
+module edge_front_door 'modules/edge-front-door.bicep' = {
+  name: 'edge_front_door'
+  params: {
+    location: location
+    ownerTag: ownerTag
+    profile: '<TODO:profile>'
+  }
+}
+
+module inference_container_apps 'modules/inference-container-apps.bicep' = {
+  name: 'inference_container_apps'
+  params: {
+    location: location
+    ownerTag: ownerTag
+    app_name: '<TODO:app_name>'
+  }
+}
+
+module key_vault 'modules/key-vault.bicep' = {
+  name: 'key_vault'
+  params: {
+    location: location
+    ownerTag: ownerTag
+    name: '<TODO:name>'
+    purge_protection: '<TODO:purge_protection>'
+  }
+}
+
+module vnet 'modules/vnet.bicep' = {
+  name: 'vnet'
+  params: {
+    location: location
+    ownerTag: ownerTag
+    address_space: '<TODO:address_space>'
+  }
+}
+
+module commercial_sql 'modules/commercial-sql.bicep' = {
+  name: 'commercial_sql'
+  params: {
+    location: location
+    ownerTag: ownerTag
+    server: '<TODO:server>'
+    database: '<TODO:database>'
+  }
+}
+
+module logic_apps 'modules/logic-apps.bicep' = {
+  name: 'logic_apps'
+  params: {
+    location: location
+    ownerTag: ownerTag
+    name: '<TODO:name>'
+  }
+}
+
+module log_analytics 'modules/log-analytics.bicep' = {
+  name: 'log_analytics'
+  params: {
+    location: location
+    ownerTag: ownerTag
+    workspace_name: '<TODO:workspace_name>'
+    retention_days: '<TODO:retention_days>'
+  }
+}
+
+module monitor_alerts 'modules/monitor-alerts.bicep' = {
+  name: 'monitor_alerts'
+  params: {
+    location: location
+    ownerTag: ownerTag
+    action_group: '<TODO:action_group>'
+  }
+}
+
+module budget 'modules/budget.bicep' = {
+  name: 'budget'
+  params: {
+    location: location
+    ownerTag: ownerTag
+    amount: '<TODO:amount>'
+    thresholds: '<TODO:thresholds>'
+  }
+}
+
+module audit_log 'modules/audit-log.bicep' = {
+  name: 'audit_log'
+  params: {
+    location: location
+    ownerTag: ownerTag
+    workspace_name: '<TODO:workspace_name>'
+  }
+}

@@ -205,6 +205,74 @@ def render_manifest(registry, index, mapping, used):
     return "\n".join(lines)
 
 
+def bicep_module(spec, layer, comp):
+    """Module Bicep cho một thành phần: tham số theo đặc tả, thân resource là TODO."""
+    params = comp.get("params", {})
+    lines = [
+        f"// {comp['name']} — {comp['service']} — tầng {layer['id']}",
+        "// Trạng thái: PLANNED. Thân resource chưa viết: apiVersion và thuộc tính",
+        "// phải đối chiếu tài liệu Microsoft (learn.microsoft.com/azure) khi cài skill.",
+        "// Guardrail: managed identity; không secret; public network tắt; log về Log Analytics.",
+        "",
+        "@description('Region triển khai')",
+        "param location string",
+        "@description('Tag owner')",
+        "param ownerTag string",
+    ]
+    for key in params:
+        lines.append(f"@description('Tham số đặc tả: {key}')")
+        lines.append(f"param {key} string = '<TODO:{key}>'")
+    lines += [
+        "",
+        f"// TODO: resource {comp['service']} — viết sau khi đối chiếu tài liệu.",
+        "output status string = 'PLANNED'",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def bicep_main(spec):
+    g = spec["global_parameters"]
+    lines = [
+        f"// {spec['system']} — {spec['provider']} — phiên bản {spec['version']}",
+        "// File sinh tự động từ system.spec.json. Không sửa tay phần module.",
+        "// Trạng thái: PLANNED. Chưa triển khai.",
+        "",
+        "targetScope = 'resourceGroup'",
+        "",
+        f"param location string = '{g['primary_region']}'",
+        f"param ownerTag string = '{g['owner_tag']}'",
+        "",
+    ]
+    for layer in spec["layers"]:
+        for comp in layer["components"]:
+            mod = comp["name"].replace("-", "_")
+            lines.append(f"module {mod} 'modules/{comp['name']}.bicep' = {{")
+            lines.append("  name: '" + mod + "'")
+            lines.append("  params: {")
+            lines.append("    location: location")
+            lines.append("    ownerTag: ownerTag")
+            for key in comp.get("params", {}):
+                lines.append(f"    {key}: '<TODO:{key}>'")
+            lines.append("  }")
+            lines.append("}")
+            lines.append("")
+    return "\n".join(lines)
+
+
+def render_bicep(spec):
+    base = OUT / "bicep"
+    (base / "modules").mkdir(parents=True, exist_ok=True)
+    (base / "main.bicep").write_text(bicep_main(spec), encoding="utf-8")
+    count = 0
+    for layer in spec["layers"]:
+        for comp in layer["components"]:
+            (base / "modules" / f"{comp['name']}.bicep").write_text(
+                bicep_module(spec, layer, comp), encoding="utf-8")
+            count += 1
+    return count
+
+
 def main():
     spec = json.loads(SPEC.read_text(encoding="utf-8"))
     errors = validate(spec)
@@ -229,6 +297,7 @@ def main():
     todo_lines += [f"- `{t['path']}` (khóa: {t['key']})" for t in todos]
     (OUT / "todo.md").write_text("\n".join(todo_lines) + "\n", encoding="utf-8")
     written = render_components(spec)
+    bicep_written = render_bicep(spec)
     (OUT / "skills-manifest.md").write_text(
         render_manifest(registry, index, mapping, used), encoding="utf-8")
     report = {
@@ -239,6 +308,7 @@ def main():
         "layers": len(spec["layers"]),
         "components": sum(len(layer["components"]) for layer in spec["layers"]),
         "component_files_written": written,
+        "bicep_modules_written": bicep_written,
         "todo_count": len(todos),
         "ready_to_deploy": len(todos) == 0,
     }
