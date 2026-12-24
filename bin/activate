@@ -1,0 +1,52 @@
+# source bin/activate — kích hoạt chat-cli trong shell hiện tại (giống .venv/bin/activate).
+# Dùng:  source bin/activate   rồi   chatcli-up   /   chatcli-down   /   chatcli-deactivate
+
+if [ -n "${CHATCLI_ROOT:-}" ] && [ "$CHATCLI_ROOT" != "" ]; then
+  chatcli-deactivate 2>/dev/null
+fi
+
+CHATCLI_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." && pwd)"
+export CHATCLI_ROOT
+
+# Nạp .env của repo (ANTHROPIC_API_KEY, AGENT_MODEL, ...) nếu có. Không in giá trị ra màn hình.
+if [ -f "$CHATCLI_ROOT/.env" ]; then
+  set -a
+  . "$CHATCLI_ROOT/.env"
+  set +a
+fi
+
+export CHATCLI_WORKSPACE="${CHATCLI_WORKSPACE:-$CHATCLI_ROOT/workspace}"
+export CHATCLI_DATA="${CHATCLI_DATA:-$CHATCLI_ROOT/data}"
+export _CHATCLI_OLD_PATH="$PATH"
+export PATH="$CHATCLI_ROOT/node_modules/.bin:$CHATCLI_ROOT/apps/server/node_modules/.bin:$CHATCLI_ROOT/apps/web/node_modules/.bin:$PATH"
+export _CHATCLI_OLD_PS1="${PS1-}"
+export PS1="(chat-cli) ${PS1-}"
+
+chatcli-up() {
+  (
+    cd "$CHATCLI_ROOT" || return 1
+    if [ ! -d node_modules ]; then pnpm install || return 1; fi
+    mkdir -p "$CHATCLI_DATA/logs" "$CHATCLI_WORKSPACE"
+    for p in $(pgrep -f "[t]sx watch --env-file-if-exists|[v]ite --host 127.0.0.1 --port 5173"); do kill "$p" 2>/dev/null; done
+    sleep 1
+    PORT=8787 setsid nohup pnpm --filter @chat-cli/server run dev </dev/null > "$CHATCLI_DATA/logs/server.log" 2>&1 &
+    (cd apps/web && setsid nohup pnpm exec vite --host 127.0.0.1 --port 5173 </dev/null > "$CHATCLI_DATA/logs/web.log" 2>&1 &)
+    for i in $(seq 1 30); do curl -sf http://127.0.0.1:8787/api/health >/dev/null && break; sleep 1; done
+    echo "server: $(curl -s http://127.0.0.1:8787/api/health)"
+    for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:5173/ && break; sleep 1; done
+    echo "web:    http://127.0.0.1:5173  ($(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:5173/))"
+    echo "logs:   $CHATCLI_DATA/logs/"
+  )
+}
+
+chatcli-down() {
+  for p in $(pgrep -f "[t]sx watch --env-file-if-exists|[v]ite --host 127.0.0.1 --port 5173"); do kill "$p" 2>/dev/null; done
+  echo "chat-cli đã dừng."
+}
+
+chatcli-deactivate() {
+  if [ -n "${_CHATCLI_OLD_PATH:-}" ]; then export PATH="$_CHATCLI_OLD_PATH"; unset _CHATCLI_OLD_PATH; fi
+  if [ -n "${_CHATCLI_OLD_PS1:-}" ]; then export PS1="$_CHATCLI_OLD_PS1"; unset _CHATCLI_OLD_PS1; fi
+  unset -f chatcli-up chatcli-down chatcli-deactivate 2>/dev/null
+  unset CHATCLI_ROOT
+}

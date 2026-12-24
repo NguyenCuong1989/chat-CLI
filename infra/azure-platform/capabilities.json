@@ -1,0 +1,52 @@
+{
+  "source": "cloud-expert/references/azure.md (8 bước thủ tục Azure)",
+  "status_note": "Năng lực được kiểm tra trên đặc tả. Không chứng minh đã triển khai.",
+  "capabilities": [
+    {
+      "id": "C1_identity_access",
+      "title": "Identity và truy cập: managed identity, RBAC theo chức năng, không secret",
+      "requires_components": ["rbac"],
+      "forbidden": [{"component": "rbac", "param": "least_privilege_role", "value": "Owner"}],
+      "manual": ["Conditional Access và PIM ở cấp tenant, ngoài đặc tả này"]
+    },
+    {
+      "id": "C2_policy_landing_zone",
+      "title": "Azure Policy là guardrail thực thi",
+      "requires_components": ["azure-policy"],
+      "manual": ["Landing zone CAF là quyết định tổ chức"]
+    },
+    {
+      "id": "C3_data_boundaries",
+      "title": "Ranh giới dữ liệu: khóa quản lý, private endpoint, phân loại",
+      "requires_components": ["key-vault", "artifact-storage", "cosmos", "commercial-sql"]
+    },
+    {
+      "id": "C4_residency",
+      "title": "Cư trú dữ liệu: region bị ràng buộc bằng policy",
+      "requires_components": ["azure-policy"],
+      "requires_param": {"component": "azure-policy", "param": "allowed_regions"}
+    },
+    {
+      "id": "C5_cost_controls",
+      "title": "Kiểm soát chi phí: budget với cảnh báo 50/75/90/100 %",
+      "requires_components": ["budget"],
+      "requires_param": {"component": "budget", "param": "thresholds"}
+    },
+    {
+      "id": "C6_network_egress",
+      "title": "Mạng và egress: mạng riêng, cổng vào có kiểm soát",
+      "requires_components": ["vnet", "api-gateway"]
+    },
+    {
+      "id": "C7_observability",
+      "title": "Quan sát: log trung tâm, cảnh báo, audit",
+      "requires_components": ["log-analytics", "monitor-alerts", "agent-insights", "audit-log"]
+    },
+    {
+      "id": "C8_adversarial_gate",
+      "title": "Adversarial gate: chặn các lỗi phổ biến trong đặc tả",
+      "forbidden_keys": ["client_secret", "public_network_access", "allow_public"],
+      "forbidden": [{"component": "rbac", "param": "least_privilege_role", "value": "Owner"}]
+    }
+  ]
+}
