@@ -1,0 +1,244 @@
+{
+  "global_parameters": {
+    "tenant_id": "<TODO:tenant_id>",
+    "subscription_id": "<TODO:subscription_id>",
+    "primary_region": "<TODO:primary_region>",
+    "resource_group": "<TODO:resource_group>",
+    "environment": "dev",
+    "owner_tag": "<TODO:owner>",
+    "monthly_budget": "<TODO:monthly_budget>",
+    "budget_alert_emails": [
+      "<TODO:alert_email>"
+    ]
+  },
+  "layers": [
+    {
+      "id": "00_STRATEGY_AND_GOVERNANCE",
+      "components": [
+        {
+          "name": "azure-policy",
+          "service": "Azure Policy",
+          "params": {
+            "assignment_scope": "<TODO:policy_scope>",
+            "allowed_regions": [
+              "<TODO:primary_region>"
+            ]
+          }
+        },
+        {
+          "name": "rbac",
+          "service": "RBAC / Managed Identity",
+          "params": {
+            "principals": "<TODO:principals>",
+            "role": "<TODO:least_privilege_role>"
+          }
+        }
+      ]
+    },
+    {
+      "id": "01_AI_RESEARCH_AND_DEVELOPMENT",
+      "components": [
+        {
+          "name": "ai-foundry",
+          "service": "Microsoft Foundry",
+          "params": {
+            "account_name": "<TODO:foundry_account>",
+            "project_name": "<TODO:foundry_project>"
+          }
+        },
+        {
+          "name": "aml-workspace",
+          "service": "Azure Machine Learning",
+          "params": {
+            "workspace_name": "<TODO:aml_workspace>"
+          }
+        }
+      ]
+    },
+    {
+      "id": "02_MODEL_PRODUCT_FACTORY",
+      "components": [
+        {
+          "name": "artifact-storage",
+          "service": "Storage Account (Blob, immutable)",
+          "params": {
+            "account_name": "<TODO:storage_account>",
+            "immutability_days": "<TODO:retention_days>"
+          }
+        },
+        {
+          "name": "event-bus",
+          "service": "Service Bus",
+          "params": {
+            "namespace": "<TODO:servicebus_namespace>"
+          }
+        },
+        {
+          "name": "event-grid",
+          "service": "Event Grid",
+          "params": {
+            "topic": "<TODO:eventgrid_topic>"
+          }
+        },
+        {
+          "name": "functions",
+          "service": "Azure Functions",
+          "params": {
+            "app_name": "<TODO:functions_app>"
+          }
+        },
+        {
+          "name": "cosmos",
+          "service": "Cosmos DB",
+          "params": {
+            "account_name": "<TODO:cosmos_account>"
+          }
+        }
+      ]
+    },
+    {
+      "id": "03_AI_AGENT_PRODUCT_FACTORY",
+      "components": [
+        {
+          "name": "agent-runtime",
+          "service": "Container Apps",
+          "params": {
+            "environment": "<TODO:aca_environment>",
+            "app_name": "<TODO:agent_app>"
+          }
+        },
+        {
+          "name": "control-portal",
+          "service": "App Service",
+          "params": {
+            "plan": "<TODO:app_service_plan>",
+            "app_name": "<TODO:control_app>"
+          }
+        },
+        {
+          "name": "api-gateway",
+          "service": "API Management",
+          "params": {
+            "name": "<TODO:apim_name>",
+            "publisher_email": "<TODO:alert_email>"
+          }
+        },
+        {
+          "name": "agent-insights",
+          "service": "Application Insights",
+          "params": {
+            "name": "<TODO:appinsights_name>"
+          }
+        }
+      ]
+    },
+    {
+      "id": "04_MARKETPLACE_AND_DISTRIBUTION",
+      "components": []
+    },
+    {
+      "id": "05_INFERENCE_AND_RUNTIME_SERVICES",
+      "components": [
+        {
+          "name": "edge-front-door",
+          "service": "Front Door",
+          "params": {
+            "profile": "<TODO:frontdoor_profile>"
+          }
+        },
+        {
+          "name": "inference-container-apps",
+          "service": "Container Apps",
+          "params": {
+            "app_name": "<TODO:inference_app>"
+          }
+        }
+      ]
+    },
+    {
+      "id": "06_IP_COMPLIANCE_AND_SECURITY",
+      "components": [
+        {
+          "name": "key-vault",
+          "service": "Key Vault",
+          "params": {
+            "name": "<TODO:keyvault_name>",
+            "purge_protection": true
+          }
+        },
+        {
+          "name": "vnet",
+          "service": "Virtual Network",
+          "params": {
+            "address_space": "<TODO:vnet_cidr>"
+          }
+        }
+      ]
+    },
+    {
+      "id": "07_PUBLISHER_AND_COMMERCIAL_OPERATIONS",
+      "components": [
+        {
+          "name": "commercial-sql",
+          "service": "Azure SQL Database",
+          "params": {
+            "server": "<TODO:sql_server>",
+            "database": "<TODO:sql_db>"
+          }
+        },
+        {
+          "name": "logic-apps",
+          "service": "Logic Apps",
+          "params": {
+            "name": "<TODO:logic_app>"
+          }
+        }
+      ]
+    },
+    {
+      "id": "08_AZURE_OPTIONAL_INFRASTRUCTURE",
+      "components": [
+        {
+          "name": "log-analytics",
+          "service": "Log Analytics",
+          "params": {
+            "workspace_name": "<TODO:law_name>",
+            "retention_days": "<TODO:law_retention>"
+          }
+        },
+        {
+          "name": "monitor-alerts",
+          "service": "Azure Monitor",
+          "params": {
+            "action_group": "<TODO:action_group>"
+          }
+        },
+        {
+          "name": "budget",
+          "service": "Cost Management Budget",
+          "params": {
+            "amount": "<TODO:monthly_budget>",
+            "thresholds": [
+              50,
+              75,
+              90,
+              100
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "09_EVIDENCE_QUALITY_AND_EVOLUTION",
+      "components": [
+        {
+          "name": "audit-log",
+          "service": "Log Analytics (audit)",
+          "params": {
+            "workspace_name": "<TODO:law_name>"
+          }
+        }
+      ]
+    }
+  ]
+}
