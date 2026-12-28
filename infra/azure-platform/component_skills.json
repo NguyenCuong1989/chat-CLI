@@ -1,0 +1,28 @@
+{
+  "status_note": "Ánh xạ đề xuất từ vai trò thành phần sang skill. Chưa xác nhận bằng nội dung skill.",
+  "map": {
+    "azure-policy": ["azure-compliance", "rbac-azure-audit"],
+    "rbac": ["entra-app-registration", "rbac-azure-audit"],
+    "ai-foundry": ["microsoft-foundry", "azure-ai", "deploy-model"],
+    "aml-workspace": ["azure-ai", "finetuning"],
+    "artifact-storage": ["azure-storage"],
+    "event-bus": ["azure-messaging"],
+    "event-grid": ["azure-messaging"],
+    "functions": ["functions-scaffold", "azure-deploy"],
+    "cosmos": ["cosmosdb-best-practices"],
+    "agent-runtime": ["azure-deploy", "azure-prepare"],
+    "control-portal": ["python-appservice-deploy", "entra-app-registration"],
+    "api-gateway": ["azure-aigateway"],
+    "agent-insights": ["appinsights-instrumentation", "azure-diagnostics"],
+    "edge-front-door": ["azure-reliability"],
+    "inference-container-apps": ["azure-deploy"],
+    "key-vault": ["azure-compliance"],
+    "vnet": ["azure-enterprise-infra-planner"],
+    "commercial-sql": ["azuresql-db-scaffold", "azuresql-db-schema-migration", "azuresql-db-auth"],
+    "logic-apps": ["azure-messaging"],
+    "log-analytics": ["azure-diagnostics"],
+    "monitor-alerts": ["azure-diagnostics", "appinsights-instrumentation"],
+    "budget": ["azure-cost"],
+    "audit-log": ["azure-compliance"]
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "version": "0.1.0",
+  "status_note": "Danh mục lấy từ tên và mô tả trong marketplace. Chưa cài, chưa đọc nội dung skill. Mọi ánh xạ là đề xuất, cần đối chiếu khi cài.",
+  "plugins": [
+    {
+      "name": "Azure Skills",
+      "publisher": "Microsoft",
+      "tier": "community",
+      "plugin_id": "plugin_01UFfd9D6BU5fg9SKzwXWzX2",
+      "install": "thẻ cài đặt trong claude.ai",
+      "status": "NOT_INSTALLED",
+      "skills": [
+        "azure-prepare", "azure-deploy", "azure-compute", "azure-kubernetes",
+        "azure-kubernetes-app-deploy", "azure-kubernetes-automatic-readiness", "airunway-aks-setup",
+        "azure-storage", "azure-messaging", "azure-validate", "azure-cost", "azure-diagnostics",
+        "azure-enterprise-infra-planner", "azure-quotas", "azure-reliability", "azure-resource-lookup",
+        "azure-resource-visualizer", "azure-upgrade", "azure-ai", "azure-aigateway", "azure-app-onboard",
+        "azure-app-onboard-prereq", "azure-compliance", "azure-cloud-migrate", "azure-kusto",
+        "appinsights-instrumentation", "microsoft-foundry", "deploy-model", "finetuning", "capacity",
+        "customize", "preset", "entra-agent-id", "entra-app-registration", "python-appservice-deploy"
+      ]
+    },
+    {
+      "name": "Azure DevKit",
+      "publisher": "Azure DevKit maintainers",
+      "tier": "community",
+      "plugin_id": "plugin_01HQEh1wfyP4t1ysFuCEtQQ7",
+      "install": "thẻ cài đặt trong claude.ai",
+      "status": "NOT_INSTALLED",
+      "skills": ["aks-manifest", "app-service-deploy", "az-debug", "bicep-template", "functions-scaffold", "rbac-azure-audit"]
+    },
+    {
+      "name": "Azure Cosmos DB",
+      "publisher": "Azure Cosmos DB",
+      "tier": "community",
+      "plugin_id": "plugin_01PtG3SrsTZoMWPFXmpKurQX",
+      "install": "thẻ cài đặt trong claude.ai",
+      "status": "NOT_INSTALLED",
+      "skills": ["cosmosdb-best-practices"]
+    },
+    {
+      "name": "azure-sql-developer",
+      "publisher": "Microsoft",
+      "tier": "community",
+      "plugin_id": "plugin_01G6A9u1SC81gasKsdonfgmS",
+      "install": "thẻ cài đặt trong claude.ai",
+      "status": "NOT_INSTALLED",
+      "skills": [
+        "azuresql-db-auth", "azuresql-db-ci", "azuresql-db-connections", "azuresql-db-container",
+        "azuresql-db-dab", "azuresql-db-faq", "azuresql-db-feedback", "azuresql-db-from-sql-server",
+        "azuresql-db-functions", "azuresql-db-import", "azuresql-db-local-to-cloud", "azuresql-db-rag",
+        "azuresql-db-scaffold", "azuresql-db-schema-migration", "azuresql-db-seed", "azuresql-db-sidecar",
+        "azuresql-db-testing"
+      ]
+    },
+    {
+      "name": "microsoft-docs",
+      "publisher": "Microsoft",
+      "tier": "partner",
+      "plugin_id": "plugin_01HzxLCbD5VTL4amjzCgzKxZ",
+      "install": "thẻ cài đặt trong claude.ai",
+      "status": "NOT_INSTALLED",
+      "skills": ["microsoft-code-reference", "microsoft-docs", "microsoft-skill-creator"]
+    },
+    {
+      "name": "Azure MCP Server",
+      "publisher": "Microsoft",
+      "tier": "extension",
+      "plugin_id": "ant.dir.gh.microsoft.mcp-linux-x64",
+      "install": "tiện ích máy tính (Windows, macOS, Linux có biến thể riêng)",
+      "status": "NOT_INSTALLED",
+      "skills": []
+    }
+  ]
+}
